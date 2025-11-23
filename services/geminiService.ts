@@ -169,7 +169,7 @@ Generate the following properties based on the audio content:
 5.  **chords**: A plausible 4-chord progression that represents the core harmony.
 6.  **instruments**: A list of 3-5 specific instruments you can clearly identify in the recording (e.g., "Acoustic Drum Kit", "Electric Bass", "Distorted Electric Guitar", "Male Vocals").
 7.  **tempoCategory**: A descriptive category for the tempo (e.g., 'Andante', 'Uptempo Dance', 'Ballad').
-8.  **loudness**: The integrated loudness in LUFS. A typical value for a mastered track is between -14 and -8 LUFS.`;
+8.  **loudness**: The integrated loudness of the track in LUFS. A typical value for a mastered track is between -14 and -8 LUFS.`;
 
   let text;
   if (config.endpoint === 'google') {
@@ -354,148 +354,12 @@ const applyHumanizationToMidi = (midiResult: any, preferences: LearnedPreference
   };
 };
 
-export const generateMidi = async (prompt: string, config: ApiConfig, bpm?: number, preferences?: LearnedPreferences, analysisResult?: AnalysisResult): Promise<MidiGenerationResult> => {
-  // Use professional MIDI generation for better quality
-  const { generateProfessionalMidi, enhanceMidiWithProfessionalPatterns } = await import('./professionalMidiService');
-  
-  try {
-    const professionalResult = await generateProfessionalMidi(prompt, config, bpm, preferences, analysisResult);
-    return enhanceMidiWithProfessionalPatterns(professionalResult);
-  } catch (error) {
-    console.warn('Professional MIDI generation failed, falling back to standard generation:', error);
-    // Fall back to original generation if professional service fails
-  }
-
-  let fullPrompt = `You are a world-class composer and arranger with decades of professional experience. Generate a sophisticated, professional-quality musical composition that could be used in commercial music production.
-
-PROFESSIONAL REQUIREMENTS:
-- Create MUSICALLY SOPHISTICATED content that sounds like professional recordings
-- Use REALISTIC musical patterns that professional musicians would play
-- Apply PROPER MUSICAL PHRASING with clear beginning, middle, and end
-- Include PROFESSIONAL ARTICULATION and expression
-- Use REALISTIC TIMING with subtle humanization and groove
-
-HARMONIC SOPHISTICATION:
-- Use functional harmony with secondary dominants, modal interchange, and borrowed chords
-- Apply proper voice leading with smooth transitions and contrary motion
-- Include extended chords (7ths, 9ths, 11ths, 13ths) and altered dominants
-- Use chromatic passing tones, neighbor tones, and approach notes
-- Create harmonic rhythm that supports the melodic phrasing
-
-MELODIC PROFESSIONALISM:
-- Develop clear melodic motifs with variation and transformation
-- Use proper melodic contour with tension and release
-- Apply syncopation, anticipation, and rhythmic displacement
-- Include ornamentation appropriate to the style (trills, grace notes, bends)
-- Create melodic phrases that breathe and have natural flow
-
-RHYTHMIC SOPHISTICATION:
-- Use complex rhythmic patterns with syncopation and polyrhythms
-- Apply proper groove and feel appropriate to the style
-- Include rhythmic variation and development
-- Use rests and space effectively for musical impact
-- Create rhythmic interest through subdivision and accent patterns
-
-DYNAMIC EXPRESSION:
-- Apply realistic velocity curves that follow musical phrasing
-- Use dynamic contrast for musical impact and expression
-- Include crescendos, diminuendos, and dynamic shaping
-- Apply proper articulation (legato, staccato, tenuto, accents)
-- Create dynamic interest through velocity variation
-
-PROFESSIONAL ARRANGEMENT:
-- Create a FULL ARRANGEMENT with multiple instruments
-- Use proper instrument ranges and voicings
-- Apply realistic performance techniques for each instrument
-- Include counterpoint and polyphonic texture
-- Create musical interest through layering and orchestration
-
-TECHNICAL SPECIFICATIONS:
-- Generate 8-16 bars of music with professional development
-- Use realistic note timing with subtle humanization (±10-20ms)
-- Apply velocity curves that follow musical expression (40-120 range)
-- Include proper note durations and rests for musical phrasing
-- Create realistic instrument ranges and voicings
-
-TRACK REQUIREMENTS:
-- MELODY TRACK: Sophisticated melodic line with proper phrasing and expression
-- BASS TRACK: Professional bass line with groove and harmonic support
-- CHORD TRACK: Rich harmonic progression with proper voice leading
-- DRUM TRACK: Professional drum pattern with realistic feel and groove
-- ADDITIONAL TRACKS: Counter-melodies, pads, or other supporting elements
-
-QUALITY STANDARDS:
-- This music should sound like it was created by professional musicians
-- Use patterns that would be found in commercial recordings
-- Apply musical techniques used by top-tier composers and arrangers
-- Create content that could be used in professional music production
-- Ensure every note serves a musical purpose and contributes to the overall composition
-
-Generate a sophisticated musical composition based on the following prompt.
-
-HARMONIC REQUIREMENTS:
-- Use functional harmony with secondary dominants and modal interchange
-- Include at least 2 key modulations or tonicizations
-- Apply voice leading principles (contrary/oblique motion, smooth transitions)
-- Incorporate extended chords (9ths, 11ths, 13ths) and altered dominants
-- Use chromatic passing tones and neighbor tones in bass lines
-
-MELODIC REQUIREMENTS:
-- Develop motifs through variation (rhythmic, intervallic, sequential)
-- Create contour variety (ascending, descending, arch, wave patterns)
-- Balance stepwise motion (60-70%) with strategic leaps (30-40%)
-- Include tension/release through dissonance resolution
-- Apply syncopation and polyrhythmic elements
-
-DYNAMIC SHAPING:
-- Velocity curves following phrase arcs (crescendo/diminuendo)
-- Accent patterns emphasizing structural downbeats
-- Micro-timing humanization (±5-15ms swing feel)
-- Dynamic contrast between sections (pp to ff range: 30-120 velocity)
-
-Provide:
-1. A creative text description of the generated musical idea.
-2. A suitable BPM for the idea.
-3. A JSON object containing a 'tracks' array with MULTIPLE tracks for a full arrangement:
-    - Melody track: Complex, interesting melodic lines with musical ornaments, phrasing, and realistic note timing
-    - Bass track: Rhythmic and harmonic support with realistic bass patterns, walking bass lines, or rhythmic patterns
-    - Chord track: Rich harmonic progressions with proper voice leading and realistic chord voicings
-    - Drum track: If drums are requested, use MIDI drum notes (35-81) with realistic patterns including kick, snare, hi-hat variations
-    - Additional tracks as needed for a full musical arrangement
-
-The musical idea should be around 8-16 bars long with sophisticated musical content including:
-- Realistic note timing with slight human-like variations
-- Dynamic velocity changes that reflect musical expression
-- Complex rhythmic patterns with syncopation and groove
-- Harmonic sophistication with chord extensions and voice leading
-- Melodic development with motifs, sequences, and musical phrases
-
-Prompt: "${prompt}"`;
-  
-  if (bpm) {
-    fullPrompt += `\n\nPlease try to match the following tempo: ${bpm} BPM.`;
-  }
-
-  if (preferences) {
-    const topStyle = getTopPreference(preferences.style);
-    const topMood = getTopPreference(preferences.mood);
-    const topKey = getTopPreference(preferences.key);
-    const topPattern = getTopPreference(preferences.pattern);
-    const topHumanization = getTopPreference(preferences.humanization);
-    
-    let preferencePrompt = "\n\nLEARNED MUSICAL PREFERENCES (use these to guide your composition):\n";
-    const prefs = [];
-    if (topStyle) prefs.push(`Style: ${topStyle} (incorporate ${topStyle} characteristics, instruments, and musical elements)`);
-    if (topMood) prefs.push(`Mood: ${topMood} (create music that conveys ${topMood} emotions and energy)`);
-    if (topKey) prefs.push(`Key: ${topKey} (use ${topKey} as the primary key center)`);
-    if (topPattern) prefs.push(`Rhythmic Pattern: ${topPattern} (use ${topPattern} rhythmic patterns and phrasing)`);
-    if (topHumanization) prefs.push(`Performance Feel: ${topHumanization} (apply ${topHumanization} timing and expression)`);
-
-    if (prefs.length > 0) {
-      fullPrompt += preferencePrompt + prefs.join("\n") + "\n\nIncorporate these learned preferences into your composition to match the user's musical style and create music that sounds like their preferred musical characteristics.";
-    }
-  }
-
+/**
+ * PURE GENERATION FUNCTION
+ * This function handles ONLY the AI API call and response parsing.
+ * It does NOT contain high-level logic or dependency loops.
+ */
+export const generateMidiContent = async (fullPrompt: string, config: ApiConfig): Promise<MidiGenerationResult> => {
   // Create a timeout promise
   const timeoutPromise = new Promise((_, reject) => {
     setTimeout(() => reject(new Error('MIDI generation timeout after 120 seconds')), 120000);
@@ -551,18 +415,29 @@ Prompt: "${prompt}"`;
         delete parsed.notes;
     }
     
-    // Apply humanization to the MIDI data if preferences are available
-    if (preferences) {
-      const humanizedResult = applyHumanizationToMidi(parsed, preferences);
-      console.log('Applied humanization to MIDI:', humanizedResult);
-      return humanizedResult as MidiGenerationResult;
-    }
-    
     return parsed as MidiGenerationResult;
   } catch (e) {
     console.error("Failed to parse MIDI generation JSON:", e);
     throw new Error("Could not parse the MIDI data from the AI response.");
   }
+};
+
+// Deprecated alias for backward compatibility, but we should migrate away from it.
+export const generateMidi = async (prompt: string, config: ApiConfig, bpm?: number, preferences?: LearnedPreferences, analysisResult?: AnalysisResult): Promise<MidiGenerationResult> => {
+    // This is the old circular entry point. We will redirect it to the new flow if possible,
+    // or just do a simple generation if called directly.
+    console.warn("Using deprecated generateMidi. Use professionalMidiService for high-quality generation.");
+
+    // Check if we can use the professional service (dynamically imported to avoid loop issues if any remain)
+    try {
+        const { generateProfessionalMidi } = await import('./professionalMidiService');
+        // Note: generateProfessionalMidi calls generateMidiContent, NOT generateMidi, so this is safe.
+        return await generateProfessionalMidi(prompt, config, bpm, preferences, analysisResult);
+    } catch (e) {
+       // Fallback to simple generation
+       const simplePrompt = `Generate a MIDI sequence for: ${prompt}. Return JSON matching the schema.`;
+       return await generateMidiContent(simplePrompt, config);
+    }
 };
 
 export const generateAudio = async (prompt: string, config: ApiConfig, preferences?: LearnedPreferences): Promise<string> => {
