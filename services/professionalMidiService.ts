@@ -282,9 +282,9 @@ Use this analysis to inform your composition style and approach.`;
     fullPrompt += patternRequirements;
   }
 
-  // Call the existing generateMidi function with the enhanced prompt
-  const { generateMidi } = await import('./geminiService');
-  const result = await generateMidi(fullPrompt, config, bpm, preferences);
+  // Call the raw generation function directly to avoid circular dependency
+  const { generateMidiContent } = await import('./geminiService');
+  const result = await generateMidiContent(fullPrompt, config);
   
   // Enhance the result with professional patterns
   if (analysisResult) {
