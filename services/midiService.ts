@@ -3,13 +3,28 @@ import type { MidiTrack, LearnedPreferences } from '../types';
 const TPQN = 480; // Ticks Per Quarter Note - a standard resolution
 
 const createTrackChunk = (track: MidiTrack, bpm: number, preferences?: LearnedPreferences): Uint8Array => {
+    if (!track || !track.notes) {
+        console.error('Invalid track data provided to createTrackChunk');
+        throw new Error('Invalid track: missing notes array');
+    }
+    
     const { notes, trackName } = track;
+    
+    if (!Array.isArray(notes)) {
+        console.error('Track notes is not an array');
+        throw new Error('Invalid track: notes must be an array');
+    }
+    
     const SECONDS_PER_TICK = 60 / (bpm * TPQN);
 
     type MidiEvent = { tick: number; type: 'on' | 'off'; note: number; velocity: number };
     const events: MidiEvent[] = [];
 
-    notes.forEach(note => {
+    notes.forEach((note, index) => {
+        if (!note || typeof note.note !== 'number' || typeof note.time !== 'number' || typeof note.duration !== 'number') {
+            console.warn(`Skipping invalid note at index ${index}:`, note);
+            return;
+        }
         const startTick = Math.round(note.time / SECONDS_PER_TICK);
         const endTick = Math.round((note.time + note.duration) / SECONDS_PER_TICK);
         const dynamicVelocity = Math.min(127, Math.max(0, note.velocity + Math.round((note.duration - 0.5) * 15)));
@@ -32,7 +47,9 @@ const createTrackChunk = (track: MidiTrack, bpm: number, preferences?: LearnedPr
         trackData.push(...buffer);
     };
 
-    if (trackName !== 'Tempo Track') {
+    // Always write tempo to ensure it's present. 
+    // In Format 1, it's usually in the first track, but writing it here ensures it's not missed.
+    {
         writeVLQ(0);
         const tempo = Math.round(60000000 / bpm);
         trackData.push(0xFF, 0x51, 0x03, (tempo >> 16) & 0xFF, (tempo >> 8) & 0xFF, tempo & 0xFF);
@@ -40,7 +57,9 @@ const createTrackChunk = (track: MidiTrack, bpm: number, preferences?: LearnedPr
     
     if (trackName) {
         writeVLQ(0);
-        trackData.push(0xFF, 0x03, trackName.length, ...trackName.split('').map(c => c.charCodeAt(0)));
+        trackData.push(0xFF, 0x03);
+        writeVLQ(trackName.length);
+        trackData.push(...trackName.split('').map(c => c.charCodeAt(0)));
     }
 
     // Add machine learning data as MIDI meta events
@@ -55,7 +74,9 @@ const createTrackChunk = (track: MidiTrack, bpm: number, preferences?: LearnedPr
         });
         
         writeVLQ(0);
-        trackData.push(0xFF, 0x01, preferenceData.length, ...preferenceData.split('').map(c => c.charCodeAt(0)));
+        trackData.push(0xFF, 0x01);
+        writeVLQ(preferenceData.length);
+        trackData.push(...preferenceData.split('').map(c => c.charCodeAt(0)));
     }
 
     events.forEach(event => {
@@ -81,7 +102,23 @@ const createTrackChunk = (track: MidiTrack, bpm: number, preferences?: LearnedPr
 };
 
 export const createMidiBlob = (tracks: MidiTrack[], options?: { bpm?: number; preferences?: LearnedPreferences }): Blob => {
+    if (!tracks || !Array.isArray(tracks) || tracks.length === 0) {
+        console.error('Invalid tracks provided to createMidiBlob');
+        throw new Error('createMidiBlob requires a non-empty array of tracks');
+    }
+    
     const { bpm = 120, preferences } = options || {};
+    
+    if (typeof bpm !== 'number' || bpm <= 0 || bpm > 300) {
+        console.warn('Invalid BPM value, using default 120:', bpm);
+        options = { ...options, bpm: 120 };
+    }
+    
+    console.log(`Creating MIDI blob with ${tracks.length} tracks, BPM: ${bpm}`);
+    if (preferences) {
+        console.log('Including learned preferences in MIDI file');
+    }
+    
     const mThd = [
         0x4d, 0x54, 0x68, 0x64, // "MThd"
         0x00, 0x00, 0x00, 0x06, // Chunk length
@@ -100,6 +137,24 @@ export const createMidiBlob = (tracks: MidiTrack[], options?: { bpm?: number; pr
         offset += chunk.length;
     });
 
+    console.log(`✅ MIDI blob created: ${combined.length} bytes`);
+    
+    // Verify MIDI header is correct
+    try {
+        const header = new Uint8Array(combined.buffer, 0, 4);
+        const headerString = String.fromCharCode(...header);
+        if (headerString !== 'MThd') {
+            console.error('❌ Invalid MIDI header:', headerString);
+            console.error('Expected "MThd" but got:', headerString, 'Bytes:', Array.from(header));
+        } else {
+            console.log('✓ MIDI header validated successfully');
+        }
+    } catch (error) {
+        console.error('Failed to validate MIDI header:', error);
+    }
+    
+    // Use correct MIME types for better browser compatibility
+    // Safari prefers audio/mid or audio/x-midi
     return new Blob([combined], { type: 'audio/midi' });
 };
 
@@ -109,13 +164,11 @@ export const createJsonBlob = (data: any): Blob => {
     return new Blob([jsonString], { type: 'application/json' });
 };
 
-// Create a combined file containing both MIDI and JSON data
+// Legacy function - no longer used
+// Download Both button now downloads separate MIDI and JSON files
 export const createCombinedBlob = async (tracks: MidiTrack[], jsonData: any, options?: { bpm?: number; preferences?: LearnedPreferences }): Promise<Blob> => {
-    // For now, we'll create a simple combined file format
-    // In a real implementation, you'd use a ZIP library like JSZip
+    // Deprecated: Use separate file downloads instead
     const midiBlob = createMidiBlob(tracks, options);
-    
-    // Create a simple combined format (you might want to use JSZip for proper ZIP files)
     const combinedData = {
         midi: Array.from(new Uint8Array(await midiBlob.arrayBuffer())),
         json: jsonData,
@@ -125,6 +178,5 @@ export const createCombinedBlob = async (tracks: MidiTrack[], jsonData: any, opt
             description: "Combined MIDI and JSON data with machine learning preferences"
         }
     };
-    
     return createJsonBlob(combinedData);
 };

@@ -10,9 +10,10 @@ import StatusPanelCard from './components/StatusPanelCard';
 import ModelSelectionCard from './components/ModelSelectionCard';
 import DataManagementCard from './components/DataManagementCard';
 import SetupGuideCard from './components/SetupGuideCard';
-import { useLearningSystem } from './hooks/useLearningSystem';
+import { LearningSystemProvider, useLearningSystemContext } from './contexts/LearningSystemContext';
 import { testConnection } from './services/geminiService';
 import { createLLMService } from './services/localLLMService';
+import { verifyDataPersistence } from './utils/dataVerification';
 import type { AnalysisResult, MidiGenerationResult, FeedbackAction, LibraryItem, SnippetAnalysisResult, ApiConfig } from './types';
 
 const App: React.FC = () => {
@@ -84,15 +85,42 @@ const App: React.FC = () => {
   });
   const [connectionStatus, setConnectionStatus] = useState<'unknown' | 'success' | 'failure'>('unknown');
 
-  const learningSystem = useLearningSystem();
+  const learningSystem = useLearningSystemContext();
+
+  // Verify data persistence on mount
+  useEffect(() => {
+    let isMounted = true;
+    console.log('🔍 Verifying data persistence on app load...');
+    try {
+      verifyDataPersistence();
+    } catch (error) {
+      if (isMounted) {
+        console.error('Data persistence verification failed:', error);
+      }
+    }
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   // Save session library to localStorage whenever it changes
   useEffect(() => {
+    let isMounted = true;
     try {
-      localStorage.setItem('aiMusicStudioSessionLibrary', JSON.stringify(libraryItems));
+      if (isMounted && libraryItems) {
+        localStorage.setItem('aiMusicStudioSessionLibrary', JSON.stringify(libraryItems));
+      }
     } catch (error) {
-      console.error('Failed to save session library:', error);
+      if (isMounted) {
+        console.error('Failed to save session library:', error);
+        if (error.name === 'QuotaExceededError') {
+          console.error('LocalStorage quota exceeded. Consider clearing old data.');
+        }
+      }
     }
+    return () => {
+      isMounted = false;
+    };
   }, [libraryItems]);
 
   // Save last activity to localStorage whenever it changes
@@ -153,7 +181,17 @@ const App: React.FC = () => {
   }, [apiConfig]);
 
   const handleFeedback = (result: MidiGenerationResult, action: FeedbackAction) => {
+    // Learn from the text description
     learningSystem.handleFeedback(result.description, action);
+    
+    // 🎯 NEW: Learn from the actual MIDI patterns!
+    if (action === 'like' || action === 'download') {
+      console.log('✅ User LIKED this pattern - learning from it!');
+      learningSystem.learnFromMidiPattern(result, 'like');
+    } else if (action === 'dislike') {
+      console.log('❌ User DISLIKED this pattern - avoiding it!');
+      learningSystem.learnFromMidiPattern(result, 'dislike');
+    }
   };
 
   const handleAnalysisComplete = (result: AnalysisResult, fileName: string) => {
@@ -246,7 +284,9 @@ const App: React.FC = () => {
           <BulkImportCard
             isEnabled={learningSystem.isEnabled}
             onBulkLearn={learningSystem.handleBulkFeedback}
+            onPatternLearn={learningSystem.learnFromExtractedPatterns}
             processedFiles={processedFiles}
+            apiConfig={apiConfig}
           />
 
           <FileUploadCard 
@@ -259,6 +299,7 @@ const App: React.FC = () => {
           <RealtimeAnalysisCard 
             onLearn={handleLearnFromSnippet}
             isEnabled={learningSystem.isEnabled}
+            apiConfig={apiConfig}
           />
 
           <GenerationCard 
@@ -289,4 +330,11 @@ const App: React.FC = () => {
   );
 };
 
-export default App;
+// Wrap App with LearningSystemProvider
+const AppWithProvider: React.FC = () => (
+  <LearningSystemProvider>
+    <App />
+  </LearningSystemProvider>
+);
+
+export default AppWithProvider;

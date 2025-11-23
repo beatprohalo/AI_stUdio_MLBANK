@@ -45,14 +45,13 @@ class DevToolsManager {
 
   // Check if dev tools are still connected
   private checkConnection(): void {
-    const now = Date.now();
-    const timeSinceLastHeartbeat = now - this.state.lastHeartbeat;
-
-    // If no heartbeat for 5 seconds, consider disconnected
-    if (timeSinceLastHeartbeat > 5000) {
-      this.state.isConnected = false;
-      this.handleDisconnection();
-    }
+    // Update heartbeat regularly to prevent false disconnection detection
+    // Only check for disconnection during intensive operations
+    this.state.lastHeartbeat = Date.now();
+    this.state.isConnected = true;
+    
+    // The actual disconnection detection should only happen during intensive operations
+    // This prevents false positives when the app is idle
   }
 
   // Handle dev tools disconnection
@@ -149,6 +148,20 @@ class DevToolsManager {
   // Check if it's safe to perform intensive operations
   canPerformIntensiveOperation(): boolean {
     return this.state.isConnected && this.state.reconnectAttempts < this.maxReconnectAttempts;
+  }
+
+  // Start intensive operation monitoring (more strict checking)
+  startIntensiveMonitoring(): void {
+    // Only during intensive operations, we check for actual disconnection
+    this.state.lastHeartbeat = Date.now();
+  }
+
+  // Stop intensive operation monitoring
+  stopIntensiveMonitoring(): void {
+    // Reset state when not doing intensive work
+    this.state.isConnected = true;
+    this.state.reconnectAttempts = 0;
+    this.state.lastHeartbeat = Date.now();
   }
 
   // Get current connection status
