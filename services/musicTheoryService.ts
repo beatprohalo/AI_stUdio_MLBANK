@@ -105,8 +105,8 @@ export function parseKey(keyString: string): { root: number; scale: ScaleDefinit
   }
   
   // Parse scale type
-  if (normalized.includes('minor') || normalized.includes('m')) {
-    scaleType = 'minor';
+  if (normalized.includes('harmonic')) {
+    scaleType = 'harmonicMinor';
   } else if (normalized.includes('dorian')) {
     scaleType = 'dorian';
   } else if (normalized.includes('mixolydian')) {
@@ -115,8 +115,8 @@ export function parseKey(keyString: string): { root: number; scale: ScaleDefinit
     scaleType = 'pentatonic';
   } else if (normalized.includes('blues')) {
     scaleType = 'blues';
-  } else if (normalized.includes('harmonic')) {
-    scaleType = 'harmonicMinor';
+  } else if (normalized.includes('minor') || (normalized.endsWith('m') && !normalized.includes('major'))) {
+    scaleType = 'minor';
   }
   
   // Convert note name to MIDI number (C4 = 60)
@@ -395,7 +395,7 @@ export function generateMelody(
         } else {
           const contourValue = contour[i];
           const noteIndex = Math.floor(contourValue * scaleNotes.length);
-          note = scaleNotes[noteIndex];
+          note = scaleNotes[Math.min(noteIndex, scaleNotes.length - 1)];
         }
         
         // Add melodic motion

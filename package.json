@@ -15,6 +15,7 @@
   "main": "electron/main.js",
   "dependencies": {
     "@google/genai": "^1.25.0",
+    "@testing-library/dom": "^10.4.1",
     "@tonejs/midi": "^2.0.28",
     "lucide-react": "^0.263.1",
     "node-fetch": "^3.3.2",
