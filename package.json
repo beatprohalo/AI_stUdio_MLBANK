@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "electron": "electron .",
+    "electron": "electron . --js-flags=\"--max-old-space-size=8192\"",
     "electron-dev": "concurrently \"npm run dev\" \"wait-on http://localhost:3000 && electron .\"",
     "electron-build": "npm run build && electron-builder",
     "preelectron": "npm run build"
@@ -15,22 +15,29 @@
   "main": "electron/main.js",
   "dependencies": {
     "@google/genai": "^1.25.0",
+    "@tonejs/midi": "^2.0.28",
+    "lucide-react": "^0.263.1",
+    "node-fetch": "^3.3.2",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "tone": "^15.1.22"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.1.15",
+    "@testing-library/jest-dom": "^6.9.1",
+    "@testing-library/react": "^16.3.0",
     "@types/node": "^22.14.0",
     "@vitejs/plugin-react": "^5.0.0",
     "autoprefixer": "^10.4.21",
     "concurrently": "^9.2.1",
     "electron": "^38.3.0",
     "electron-builder": "^26.0.12",
+    "jsdom": "^27.1.0",
     "postcss": "^8.5.6",
     "tailwindcss": "^4.1.15",
     "typescript": "~5.8.2",
     "vite": "^6.2.0",
+    "vitest": "^4.0.8",
     "wait-on": "^9.0.1"
   }
 }

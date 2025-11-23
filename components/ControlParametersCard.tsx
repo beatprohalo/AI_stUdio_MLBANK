@@ -7,6 +7,116 @@ interface ControlParametersCardProps {
   onClose: () => void;
 }
 
+// Reusable Parameter Slider Component
+interface ParameterSliderProps {
+  label: string;
+  description: string;
+  value: number;
+  onChange: (value: number) => void;
+  min?: number;
+  max?: number;
+  step?: number;
+  leftLabel: string;
+  rightLabel: string;
+  unit?: string;
+  presets?: { label: string; value: number; icon?: string }[];
+}
+
+const ParameterSlider: React.FC<ParameterSliderProps> = ({
+  label,
+  description,
+  value,
+  onChange,
+  min = 0,
+  max = 1,
+  step = 0.1,
+  leftLabel,
+  rightLabel,
+  unit = '%',
+  presets
+}) => {
+  const getLabel = (v: number): string => {
+    const normalizedValue = (v - min) / (max - min);
+    if (normalizedValue < 0.15) return 'Very Low';
+    if (normalizedValue < 0.35) return 'Low';
+    if (normalizedValue < 0.65) return 'Medium';
+    if (normalizedValue < 0.85) return 'High';
+    return 'Very High';
+  };
+
+  const getColor = (v: number): string => {
+    const normalizedValue = (v - min) / (max - min);
+    if (normalizedValue < 0.25) return 'text-blue-400';
+    if (normalizedValue < 0.5) return 'text-green-400';
+    if (normalizedValue < 0.75) return 'text-yellow-400';
+    return 'text-orange-400';
+  };
+
+  const displayValue = unit === 'octaves' ? value.toFixed(1) : Math.round(((value - min) / (max - min)) * 100);
+
+  return (
+    <div className="p-3 bg-surface/30 rounded-lg border border-surface-border/50">
+      <div className="flex items-center justify-between mb-2">
+        <label className="block text-sm font-semibold text-on-surface">
+          {label}
+        </label>
+        <div className="flex items-center gap-2">
+          <span className={`text-sm font-bold ${getColor(value)}`}>
+            {unit === 'octaves' ? `${displayValue} ${unit}` : getLabel(value)}
+          </span>
+          <span className="text-xs text-on-surface-muted font-mono">
+            {unit === 'octaves' ? `${Math.round(((value - min) / (max - min)) * 100)}%` : `${displayValue}${unit}`}
+          </span>
+        </div>
+      </div>
+      
+      <p className="text-xs text-on-surface-muted mb-3 leading-relaxed">
+        {description}
+      </p>
+
+      {/* Preset Buttons */}
+      {presets && presets.length > 0 && (
+        <div className="grid grid-cols-3 gap-2 mb-3">
+          {presets.map((preset) => (
+            <button
+              key={preset.label}
+              onClick={() => onChange(preset.value)}
+              className={`px-2 py-1 text-xs rounded font-medium transition-all ${
+                Math.abs(value - preset.value) < 0.05
+                  ? 'bg-primary text-white shadow-md scale-105'
+                  : 'bg-surface text-on-surface hover:bg-surface-hover border border-surface-border'
+              }`}
+            >
+              {preset.icon && `${preset.icon} `}{preset.label}
+            </button>
+          ))}
+        </div>
+      )}
+      
+      <div className="flex items-center space-x-3">
+        <span className="text-xs text-on-surface-muted font-medium whitespace-nowrap">{leftLabel}</span>
+        <div className="flex-1 relative">
+          <input
+            type="range"
+            min={min}
+            max={max}
+            step={step}
+            value={value}
+            onChange={(e) => onChange(parseFloat(e.target.value))}
+            className="w-full h-2 bg-surface-border rounded-lg appearance-none cursor-pointer slider accent-primary"
+          />
+          {/* Visual progress indicator */}
+          <div 
+            className="absolute top-0 h-2 bg-primary/30 rounded-l-lg pointer-events-none"
+            style={{ width: `${((value - min) / (max - min)) * 100}%` }}
+          />
+        </div>
+        <span className="text-xs text-on-surface-muted font-medium whitespace-nowrap">{rightLabel}</span>
+      </div>
+    </div>
+  );
+};
+
 const ControlParametersCard: React.FC<ControlParametersCardProps> = ({
   preferences,
   onPreferencesChange,
@@ -38,17 +148,50 @@ const ControlParametersCard: React.FC<ControlParametersCardProps> = ({
   };
 
   const getLabel = (value: number): string => {
-    if (value < 0.2) return 'Very Low';
-    if (value < 0.4) return 'Low';
-    if (value < 0.6) return 'Medium';
-    if (value < 0.8) return 'High';
+    if (value < 0.15) return 'Very Low';
+    if (value < 0.35) return 'Low';
+    if (value < 0.65) return 'Medium';
+    if (value < 0.85) return 'High';
     return 'Very High';
   };
 
   const getColor = (value: number): string => {
-    if (value < 0.3) return 'text-red-500';
-    if (value < 0.6) return 'text-yellow-500';
-    return 'text-green-500';
+    if (value < 0.25) return 'text-blue-400';
+    if (value < 0.5) return 'text-green-400';
+    if (value < 0.75) return 'text-yellow-400';
+    return 'text-orange-400';
+  };
+
+  const getIcon = (category: string): string => {
+    switch (category) {
+      case 'harmonic': return '🎹';
+      case 'melodic': return '🎵';
+      case 'dynamics': return '🎚️';
+      default: return '⚙️';
+    }
+  };
+
+  const handleResetToDefaults = () => {
+    const defaults: UserPreferences = {
+      harmonic: {
+        complexity: 0.5,
+        jazzInfluence: 0.3,
+        modalFlavor: 0.4,
+        chromaticism: 0.3
+      },
+      melodic: {
+        motivicDevelopment: 0.6,
+        contourVariety: 0.5,
+        rhythmicComplexity: 0.4,
+        range: 2.0
+      },
+      dynamics: {
+        expressiveness: 0.6,
+        microTiming: 0.4,
+        accentuation: 0.5
+      }
+    };
+    setLocalPreferences(defaults);
   };
 
   return (
@@ -66,379 +209,225 @@ const ControlParametersCard: React.FC<ControlParametersCardProps> = ({
           </button>
         </div>
 
-        <p className="text-on-surface-muted mb-6">
-          Adjust these parameters to fine-tune your AI music generation. These settings will override learned preferences for specific generations.
-        </p>
+        <div className="mb-6 p-3 bg-primary/10 rounded-lg border border-primary/30">
+          <p className="text-sm text-on-surface leading-relaxed">
+            <span className="font-semibold text-primary">Fine-tune your AI music generation.</span> These controls adjust harmonic, melodic, and dynamic characteristics. Use preset buttons for quick settings or drag sliders for precise control. Changes apply immediately to your next generation.
+          </p>
+        </div>
 
         <div className="space-y-8">
           {/* Harmonic Parameters */}
-          <div>
-            <h3 className="text-lg font-semibold text-on-surface mb-4">Harmonic Parameters</h3>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-on-surface mb-2">
-                  Harmonic Complexity
-                </label>
-                <p className="text-sm text-on-surface-muted mb-3">
-                  Controls the sophistication of chord progressions and harmonic movement.
-                </p>
-                <div className="flex items-center space-x-4">
-                  <span className="text-sm text-on-surface-muted">Simple</span>
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.1"
-                    value={localPreferences.harmonic.complexity}
-                    onChange={(e) => handleParameterChange('harmonic', 'complexity', parseFloat(e.target.value))}
-                    className="flex-1 h-2 bg-outline rounded-lg appearance-none cursor-pointer slider"
-                  />
-                  <span className="text-sm text-on-surface-muted">Complex</span>
-                </div>
-                <div className="flex justify-between mt-1">
-                  <span className={`text-sm font-medium ${getColor(localPreferences.harmonic.complexity)}`}>
-                    {getLabel(localPreferences.harmonic.complexity)}
-                  </span>
-                  <span className="text-sm text-on-surface-muted">
-                    {Math.round(localPreferences.harmonic.complexity * 100)}%
-                  </span>
-                </div>
-              </div>
+          <div className="p-4 bg-primary/5 rounded-lg border border-primary/20">
+            <div className="flex items-center gap-2 mb-4">
+              <span className="text-2xl">🎹</span>
+              <h3 className="text-lg font-bold text-primary">Harmonic Parameters</h3>
+            </div>
+            <div className="space-y-3">
+              <ParameterSlider
+                label="Harmonic Complexity"
+                description="Controls chord sophistication: simple triads (low) → extended jazz chords (high)"
+                value={localPreferences.harmonic.complexity}
+                onChange={(v) => handleParameterChange('harmonic', 'complexity', v)}
+                leftLabel="Simple"
+                rightLabel="Complex"
+                presets={[
+                  { label: 'Basic', value: 0.2, icon: '🎵' },
+                  { label: 'Pop', value: 0.5, icon: '🎸' },
+                  { label: 'Jazz', value: 0.8, icon: '🎺' }
+                ]}
+              />
 
-              <div>
-                <label className="block text-sm font-medium text-on-surface mb-2">
-                  Jazz Influence
-                </label>
-                <p className="text-sm text-on-surface-muted mb-3">
-                  Amount of jazz harmony, extended chords, and alterations.
-                </p>
-                <div className="flex items-center space-x-4">
-                  <span className="text-sm text-on-surface-muted">None</span>
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.1"
-                    value={localPreferences.harmonic.jazzInfluence}
-                    onChange={(e) => handleParameterChange('harmonic', 'jazzInfluence', parseFloat(e.target.value))}
-                    className="flex-1 h-2 bg-outline rounded-lg appearance-none cursor-pointer slider"
-                  />
-                  <span className="text-sm text-on-surface-muted">Heavy</span>
-                </div>
-                <div className="flex justify-between mt-1">
-                  <span className={`text-sm font-medium ${getColor(localPreferences.harmonic.jazzInfluence)}`}>
-                    {getLabel(localPreferences.harmonic.jazzInfluence)}
-                  </span>
-                  <span className="text-sm text-on-surface-muted">
-                    {Math.round(localPreferences.harmonic.jazzInfluence * 100)}%
-                  </span>
-                </div>
-              </div>
+              <ParameterSlider
+                label="Jazz Influence"
+                description="Add jazz harmony: 7ths, 9ths, 11ths, 13ths, and altered chords"
+                value={localPreferences.harmonic.jazzInfluence}
+                onChange={(v) => handleParameterChange('harmonic', 'jazzInfluence', v)}
+                leftLabel="None"
+                rightLabel="Heavy"
+                presets={[
+                  { label: 'Classical', value: 0.1, icon: '🎻' },
+                  { label: 'Light', value: 0.4, icon: '🎹' },
+                  { label: 'Full Jazz', value: 0.9, icon: '🎷' }
+                ]}
+              />
 
-              <div>
-                <label className="block text-sm font-medium text-on-surface mb-2">
-                  Modal Flavor
-                </label>
-                <p className="text-sm text-on-surface-muted mb-3">
-                  Frequency of modal interchange and borrowed chords.
-                </p>
-                <div className="flex items-center space-x-4">
-                  <span className="text-sm text-on-surface-muted">None</span>
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.1"
-                    value={localPreferences.harmonic.modalFlavor}
-                    onChange={(e) => handleParameterChange('harmonic', 'modalFlavor', parseFloat(e.target.value))}
-                    className="flex-1 h-2 bg-outline rounded-lg appearance-none cursor-pointer slider"
-                  />
-                  <span className="text-sm text-on-surface-muted">Frequent</span>
-                </div>
-                <div className="flex justify-between mt-1">
-                  <span className={`text-sm font-medium ${getColor(localPreferences.harmonic.modalFlavor)}`}>
-                    {getLabel(localPreferences.harmonic.modalFlavor)}
-                  </span>
-                  <span className="text-sm text-on-surface-muted">
-                    {Math.round(localPreferences.harmonic.modalFlavor * 100)}%
-                  </span>
-                </div>
-              </div>
+              <ParameterSlider
+                label="Modal Interchange"
+                description="Borrowing chords from parallel modes for color and variety"
+                value={localPreferences.harmonic.modalFlavor}
+                onChange={(v) => handleParameterChange('harmonic', 'modalFlavor', v)}
+                leftLabel="Strict"
+                rightLabel="Free"
+                presets={[
+                  { label: 'Diatonic', value: 0.1, icon: '📏' },
+                  { label: 'Moderate', value: 0.5, icon: '🎨' },
+                  { label: 'Exotic', value: 0.9, icon: '🌍' }
+                ]}
+              />
 
-              <div>
-                <label className="block text-sm font-medium text-on-surface mb-2">
-                  Chromaticism
-                </label>
-                <p className="text-sm text-on-surface-muted mb-3">
-                  Use of chromatic passing tones and neighbor tones.
-                </p>
-                <div className="flex items-center space-x-4">
-                  <span className="text-sm text-on-surface-muted">Diatonic</span>
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.1"
-                    value={localPreferences.harmonic.chromaticism}
-                    onChange={(e) => handleParameterChange('harmonic', 'chromaticism', parseFloat(e.target.value))}
-                    className="flex-1 h-2 bg-outline rounded-lg appearance-none cursor-pointer slider"
-                  />
-                  <span className="text-sm text-on-surface-muted">Chromatic</span>
-                </div>
-                <div className="flex justify-between mt-1">
-                  <span className={`text-sm font-medium ${getColor(localPreferences.harmonic.chromaticism)}`}>
-                    {getLabel(localPreferences.harmonic.chromaticism)}
-                  </span>
-                  <span className="text-sm text-on-surface-muted">
-                    {Math.round(localPreferences.harmonic.chromaticism * 100)}%
-                  </span>
-                </div>
-              </div>
+              <ParameterSlider
+                label="Chromaticism"
+                description="Use of chromatic passing tones, neighbor tones, and chromatic movement"
+                value={localPreferences.harmonic.chromaticism}
+                onChange={(v) => handleParameterChange('harmonic', 'chromaticism', v)}
+                leftLabel="Diatonic"
+                rightLabel="Chromatic"
+                presets={[
+                  { label: 'Clean', value: 0.2, icon: '⚪' },
+                  { label: 'Spicy', value: 0.5, icon: '🌶️' },
+                  { label: 'Intense', value: 0.8, icon: '🔥' }
+                ]}
+              />
             </div>
           </div>
 
           {/* Melodic Parameters */}
-          <div>
-            <h3 className="text-lg font-semibold text-on-surface mb-4">Melodic Parameters</h3>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-on-surface mb-2">
-                  Motivic Development
-                </label>
-                <p className="text-sm text-on-surface-muted mb-3">
-                  How much the melody develops through theme and variation.
-                </p>
-                <div className="flex items-center space-x-4">
-                  <span className="text-sm text-on-surface-muted">Improvisational</span>
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.1"
-                    value={localPreferences.melodic.motivicDevelopment}
-                    onChange={(e) => handleParameterChange('melodic', 'motivicDevelopment', parseFloat(e.target.value))}
-                    className="flex-1 h-2 bg-outline rounded-lg appearance-none cursor-pointer slider"
-                  />
-                  <span className="text-sm text-on-surface-muted">Thematic</span>
-                </div>
-                <div className="flex justify-between mt-1">
-                  <span className={`text-sm font-medium ${getColor(localPreferences.melodic.motivicDevelopment)}`}>
-                    {getLabel(localPreferences.melodic.motivicDevelopment)}
-                  </span>
-                  <span className="text-sm text-on-surface-muted">
-                    {Math.round(localPreferences.melodic.motivicDevelopment * 100)}%
-                  </span>
-                </div>
-              </div>
+          <div className="p-4 bg-secondary/5 rounded-lg border border-secondary/20">
+            <div className="flex items-center gap-2 mb-4">
+              <span className="text-2xl">🎵</span>
+              <h3 className="text-lg font-bold text-secondary">Melodic Parameters</h3>
+            </div>
+            <div className="space-y-3">
+              <ParameterSlider
+                label="Motivic Development"
+                description="How melodies develop: free improvisation (low) → structured theme & variation (high)"
+                value={localPreferences.melodic.motivicDevelopment}
+                onChange={(v) => handleParameterChange('melodic', 'motivicDevelopment', v)}
+                leftLabel="Improv"
+                rightLabel="Thematic"
+                presets={[
+                  { label: 'Free', value: 0.2, icon: '🎲' },
+                  { label: 'Balanced', value: 0.5, icon: '⚖️' },
+                  { label: 'Classical', value: 0.9, icon: '🎼' }
+                ]}
+              />
 
-              <div>
-                <label className="block text-sm font-medium text-on-surface mb-2">
-                  Contour Variety
-                </label>
-                <p className="text-sm text-on-surface-muted mb-3">
-                  Diversity of melodic shapes and contours.
-                </p>
-                <div className="flex items-center space-x-4">
-                  <span className="text-sm text-on-surface-muted">Linear</span>
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.1"
-                    value={localPreferences.melodic.contourVariety}
-                    onChange={(e) => handleParameterChange('melodic', 'contourVariety', parseFloat(e.target.value))}
-                    className="flex-1 h-2 bg-outline rounded-lg appearance-none cursor-pointer slider"
-                  />
-                  <span className="text-sm text-on-surface-muted">Varied</span>
-                </div>
-                <div className="flex justify-between mt-1">
-                  <span className={`text-sm font-medium ${getColor(localPreferences.melodic.contourVariety)}`}>
-                    {getLabel(localPreferences.melodic.contourVariety)}
-                  </span>
-                  <span className="text-sm text-on-surface-muted">
-                    {Math.round(localPreferences.melodic.contourVariety * 100)}%
-                  </span>
-                </div>
-              </div>
+              <ParameterSlider
+                label="Contour Variety"
+                description="Diversity of melodic shapes: smooth stepwise motion (low) → varied leaps & patterns (high)"
+                value={localPreferences.melodic.contourVariety}
+                onChange={(v) => handleParameterChange('melodic', 'contourVariety', v)}
+                leftLabel="Linear"
+                rightLabel="Varied"
+                presets={[
+                  { label: 'Smooth', value: 0.3, icon: '〰️' },
+                  { label: 'Mixed', value: 0.6, icon: '📈' },
+                  { label: 'Dramatic', value: 0.9, icon: '⚡' }
+                ]}
+              />
 
-              <div>
-                <label className="block text-sm font-medium text-on-surface mb-2">
-                  Rhythmic Complexity
-                </label>
-                <p className="text-sm text-on-surface-muted mb-3">
-                  Level of syncopation and rhythmic sophistication.
-                </p>
-                <div className="flex items-center space-x-4">
-                  <span className="text-sm text-on-surface-muted">Simple</span>
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.1"
-                    value={localPreferences.melodic.rhythmicComplexity}
-                    onChange={(e) => handleParameterChange('melodic', 'rhythmicComplexity', parseFloat(e.target.value))}
-                    className="flex-1 h-2 bg-outline rounded-lg appearance-none cursor-pointer slider"
-                  />
-                  <span className="text-sm text-on-surface-muted">Complex</span>
-                </div>
-                <div className="flex justify-between mt-1">
-                  <span className={`text-sm font-medium ${getColor(localPreferences.melodic.rhythmicComplexity)}`}>
-                    {getLabel(localPreferences.melodic.rhythmicComplexity)}
-                  </span>
-                  <span className="text-sm text-on-surface-muted">
-                    {Math.round(localPreferences.melodic.rhythmicComplexity * 100)}%
-                  </span>
-                </div>
-              </div>
+              <ParameterSlider
+                label="Rhythmic Complexity"
+                description="Level of syncopation and rhythmic sophistication: on-beat (low) → heavily syncopated (high)"
+                value={localPreferences.melodic.rhythmicComplexity}
+                onChange={(v) => handleParameterChange('melodic', 'rhythmicComplexity', v)}
+                leftLabel="Simple"
+                rightLabel="Complex"
+                presets={[
+                  { label: 'Straight', value: 0.2, icon: '📏' },
+                  { label: 'Groovy', value: 0.5, icon: '🎶' },
+                  { label: 'Funky', value: 0.8, icon: '🕺' }
+                ]}
+              />
 
-              <div>
-                <label className="block text-sm font-medium text-on-surface mb-2">
-                  Melodic Range
-                </label>
-                <p className="text-sm text-on-surface-muted mb-3">
-                  Octave span of the melodic material.
-                </p>
-                <div className="flex items-center space-x-4">
-                  <span className="text-sm text-on-surface-muted">Narrow</span>
-                  <input
-                    type="range"
-                    min="1"
-                    max="3"
-                    step="0.1"
-                    value={localPreferences.melodic.range}
-                    onChange={(e) => handleParameterChange('melodic', 'range', parseFloat(e.target.value))}
-                    className="flex-1 h-2 bg-outline rounded-lg appearance-none cursor-pointer slider"
-                  />
-                  <span className="text-sm text-on-surface-muted">Wide</span>
-                </div>
-                <div className="flex justify-between mt-1">
-                  <span className={`text-sm font-medium ${getColor(localPreferences.melodic.range / 3)}`}>
-                    {localPreferences.melodic.range.toFixed(1)} octaves
-                  </span>
-                  <span className="text-sm text-on-surface-muted">
-                    {Math.round((localPreferences.melodic.range / 3) * 100)}%
-                  </span>
-                </div>
-              </div>
+              <ParameterSlider
+                label="Melodic Range"
+                description="Octave span of melodic material (1-3 octaves)"
+                value={localPreferences.melodic.range}
+                onChange={(v) => handleParameterChange('melodic', 'range', v)}
+                min={1}
+                max={3}
+                step={0.1}
+                leftLabel="Narrow"
+                rightLabel="Wide"
+                unit="octaves"
+                presets={[
+                  { label: '1 Oct', value: 1.5, icon: '🎤' },
+                  { label: '2 Oct', value: 2.0, icon: '🎹' },
+                  { label: '3 Oct', value: 2.8, icon: '🎻' }
+                ]}
+              />
             </div>
           </div>
 
           {/* Dynamic Parameters */}
-          <div>
-            <h3 className="text-lg font-semibold text-on-surface mb-4">Dynamic Parameters</h3>
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-on-surface mb-2">
-                  Expressiveness
-                </label>
-                <p className="text-sm text-on-surface-muted mb-3">
-                  Dynamic range and expressive phrasing.
-                </p>
-                <div className="flex items-center space-x-4">
-                  <span className="text-sm text-on-surface-muted">Subtle</span>
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.1"
-                    value={localPreferences.dynamics.expressiveness}
-                    onChange={(e) => handleParameterChange('dynamics', 'expressiveness', parseFloat(e.target.value))}
-                    className="flex-1 h-2 bg-outline rounded-lg appearance-none cursor-pointer slider"
-                  />
-                  <span className="text-sm text-on-surface-muted">Dramatic</span>
-                </div>
-                <div className="flex justify-between mt-1">
-                  <span className={`text-sm font-medium ${getColor(localPreferences.dynamics.expressiveness)}`}>
-                    {getLabel(localPreferences.dynamics.expressiveness)}
-                  </span>
-                  <span className="text-sm text-on-surface-muted">
-                    {Math.round(localPreferences.dynamics.expressiveness * 100)}%
-                  </span>
-                </div>
-              </div>
+          <div className="p-4 bg-yellow-500/5 rounded-lg border border-yellow-500/20">
+            <div className="flex items-center gap-2 mb-4">
+              <span className="text-2xl">🎚️</span>
+              <h3 className="text-lg font-bold text-yellow-400">Dynamic & Performance</h3>
+            </div>
+            <div className="space-y-3">
+              <ParameterSlider
+                label="Expressiveness"
+                description="Dynamic range and emotional intensity: flat/mechanical (low) → highly expressive (high)"
+                value={localPreferences.dynamics.expressiveness}
+                onChange={(v) => handleParameterChange('dynamics', 'expressiveness', v)}
+                leftLabel="Subtle"
+                rightLabel="Dramatic"
+                presets={[
+                  { label: 'Flat', value: 0.2, icon: '📱' },
+                  { label: 'Natural', value: 0.6, icon: '🎭' },
+                  { label: 'Intense', value: 0.9, icon: '🔥' }
+                ]}
+              />
 
-              <div>
-                <label className="block text-sm font-medium text-on-surface mb-2">
-                  Micro-timing
-                </label>
-                <p className="text-sm text-on-surface-muted mb-3">
-                  Amount of humanization and timing variation.
-                </p>
-                <div className="flex items-center space-x-4">
-                  <span className="text-sm text-on-surface-muted">Quantized</span>
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.1"
-                    value={localPreferences.dynamics.microTiming}
-                    onChange={(e) => handleParameterChange('dynamics', 'microTiming', parseFloat(e.target.value))}
-                    className="flex-1 h-2 bg-outline rounded-lg appearance-none cursor-pointer slider"
-                  />
-                  <span className="text-sm text-on-surface-muted">Humanized</span>
-                </div>
-                <div className="flex justify-between mt-1">
-                  <span className={`text-sm font-medium ${getColor(localPreferences.dynamics.microTiming)}`}>
-                    {getLabel(localPreferences.dynamics.microTiming)}
-                  </span>
-                  <span className="text-sm text-on-surface-muted">
-                    {Math.round(localPreferences.dynamics.microTiming * 100)}%
-                  </span>
-                </div>
-              </div>
+              <ParameterSlider
+                label="Micro-timing (Humanization)"
+                description="Timing variation: perfectly quantized (low) → natural human feel (high)"
+                value={localPreferences.dynamics.microTiming}
+                onChange={(v) => handleParameterChange('dynamics', 'microTiming', v)}
+                leftLabel="Grid"
+                rightLabel="Human"
+                presets={[
+                  { label: 'Robotic', value: 0.1, icon: '🤖' },
+                  { label: 'Groove', value: 0.5, icon: '🎵' },
+                  { label: 'Live Feel', value: 0.8, icon: '🎸' }
+                ]}
+              />
 
-              <div>
-                <label className="block text-sm font-medium text-on-surface mb-2">
-                  Accentuation
-                </label>
-                <p className="text-sm text-on-surface-muted mb-3">
-                  Strength of accents and emphasis patterns.
-                </p>
-                <div className="flex items-center space-x-4">
-                  <span className="text-sm text-on-surface-muted">Soft</span>
-                  <input
-                    type="range"
-                    min="0"
-                    max="1"
-                    step="0.1"
-                    value={localPreferences.dynamics.accentuation}
-                    onChange={(e) => handleParameterChange('dynamics', 'accentuation', parseFloat(e.target.value))}
-                    className="flex-1 h-2 bg-outline rounded-lg appearance-none cursor-pointer slider"
-                  />
-                  <span className="text-sm text-on-surface-muted">Strong</span>
-                </div>
-                <div className="flex justify-between mt-1">
-                  <span className={`text-sm font-medium ${getColor(localPreferences.dynamics.accentuation)}`}>
-                    {getLabel(localPreferences.dynamics.accentuation)}
-                  </span>
-                  <span className="text-sm text-on-surface-muted">
-                    {Math.round(localPreferences.dynamics.accentuation * 100)}%
-                  </span>
-                </div>
-              </div>
+              <ParameterSlider
+                label="Accentuation"
+                description="Strength of accents on important beats and notes"
+                value={localPreferences.dynamics.accentuation}
+                onChange={(v) => handleParameterChange('dynamics', 'accentuation', v)}
+                leftLabel="Soft"
+                rightLabel="Strong"
+                presets={[
+                  { label: 'Gentle', value: 0.3, icon: '🌙' },
+                  { label: 'Medium', value: 0.5, icon: '⭐' },
+                  { label: 'Punchy', value: 0.8, icon: '💥' }
+                ]}
+              />
             </div>
           </div>
         </div>
 
-        <div className="flex justify-between mt-8">
+        <div className="flex justify-between items-center mt-8 pt-6 border-t border-surface-border">
           <button
-            onClick={handleReset}
-            className="px-4 py-2 text-on-surface-muted hover:text-on-surface transition-colors"
+            onClick={handleResetToDefaults}
+            className="flex items-center gap-2 px-4 py-2 text-on-surface-muted hover:text-on-surface hover:bg-surface/50 rounded-lg transition-all"
+            title="Reset all parameters to default values"
           >
+            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+            </svg>
             Reset to Defaults
           </button>
-          <div className="flex space-x-4">
+          <div className="flex gap-3">
             <button
               onClick={onClose}
-              className="px-4 py-2 text-on-surface-muted hover:text-on-surface transition-colors"
+              className="px-5 py-2 text-on-surface-muted hover:text-on-surface hover:bg-surface/50 rounded-lg transition-all"
             >
               Cancel
             </button>
             <button
               onClick={handleApply}
-              className="px-6 py-2 bg-primary text-on-primary rounded-lg hover:bg-primary-dark transition-colors"
+              className="flex items-center gap-2 px-6 py-2 bg-primary text-white font-semibold rounded-lg hover:bg-primary/80 transition-all shadow-lg hover:shadow-xl"
             >
-              Apply Parameters
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+              </svg>
+              Apply Changes
             </button>
           </div>
         </div>

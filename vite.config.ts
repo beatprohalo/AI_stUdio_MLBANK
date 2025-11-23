@@ -7,7 +7,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@': path.resolve(__dirname, '.'),
-    }
+    },
+    dedupe: ['react', 'react-dom'],
   },
   build: {
     outDir: 'dist',
@@ -20,19 +21,20 @@ export default defineConfig({
   },
   base: './', // Important for Electron
   define: {
-    // Fix for Electron security warnings and env.mjs errors
-    'process.env.NODE_ENV': JSON.stringify(process.env.NODE_ENV || 'development'),
-    'process.env': JSON.stringify(process.env),
-    'process': JSON.stringify({
-      env: process.env,
-      platform: process.platform,
-      version: process.version
-    }),
+    // Provide global for better compatibility but don't override process
+    'global': 'globalThis',
   },
   optimizeDeps: {
     // Optimize dependencies to prevent module resolution issues
-    include: ['react', 'react-dom'],
+    include: ['react', 'react-dom', 'react/jsx-runtime', 'react/jsx-dev-runtime'],
     exclude: ['@google/genai'],
+    esbuildOptions: {
+      // Don't inject process shims
+      define: {
+        global: 'globalThis'
+      }
+    },
+    force: true
   },
   server: {
     port: 3000,
@@ -41,7 +43,26 @@ export default defineConfig({
     fs: {
       // Allow serving files from one level up to the project root
       allow: ['..']
-    }
+    },
+    // Proxy to bypass CORS for LM Studio / Ollama
+    proxy: {
+      '/api/lm-studio': {
+        target: 'http://192.168.1.68:1234',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/api\/lm-studio/, ''),
+        configure: (proxy, _options) => {
+          proxy.on('error', (err, _req, _res) => {
+            console.log('proxy error', err);
+          });
+          proxy.on('proxyReq', (proxyReq, req, _res) => {
+            console.log('Sending Request:', req.method, req.url);
+          });
+          proxy.on('proxyRes', (proxyRes, req, _res) => {
+            console.log('Received Response:', proxyRes.statusCode, req.url);
+          });
+        },
+      },
+    },
   },
   esbuild: {
     // Remove console logs in production

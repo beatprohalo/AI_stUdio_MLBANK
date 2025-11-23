@@ -8,102 +8,219 @@ import type {
   AnalysisResult
 } from '../types';
 
-// Pre-configured musical style profiles
+// Pre-configured musical style profiles with emojis and expanded genres
 export const MUSICAL_STYLE_PROFILES: MusicalStyleProfile[] = [
+  // Western Classical
   {
     id: 'classical-romantic',
     name: 'Classical Romantic',
-    description: 'Rich harmony, expressive dynamics, developed themes',
+    emoji: '🎻',
+    category: 'Classical',
+    description: 'Rich harmony, expressive dynamics, developed themes like Chopin & Tchaikovsky',
     characteristics: {
-      harmonic: {
-        complexity: 0.8,
-        jazzInfluence: 0.2,
-        modalFlavor: 0.6,
-        chromaticism: 0.7
-      },
-      melodic: {
-        motivicDevelopment: 0.9,
-        contourVariety: 0.8,
-        rhythmicComplexity: 0.6,
-        range: 2.5
-      },
-      dynamics: {
-        expressiveness: 0.9,
-        microTiming: 0.7,
-        accentuation: 0.8
-      }
+      harmonic: { complexity: 0.8, jazzInfluence: 0.2, modalFlavor: 0.6, chromaticism: 0.7 },
+      melodic: { motivicDevelopment: 0.9, contourVariety: 0.8, rhythmicComplexity: 0.6, range: 2.5 },
+      dynamics: { expressiveness: 0.9, microTiming: 0.7, accentuation: 0.8 }
     }
   },
+  {
+    id: 'baroque',
+    name: 'Baroque',
+    emoji: '🎼',
+    category: 'Classical',
+    description: 'Counterpoint, ornamentation, structured forms like Bach & Vivaldi',
+    characteristics: {
+      harmonic: { complexity: 0.7, jazzInfluence: 0.1, modalFlavor: 0.3, chromaticism: 0.4 },
+      melodic: { motivicDevelopment: 0.9, contourVariety: 0.7, rhythmicComplexity: 0.7, range: 2.0 },
+      dynamics: { expressiveness: 0.6, microTiming: 0.4, accentuation: 0.6 }
+    }
+  },
+  // Jazz & Blues
   {
     id: 'jazz-fusion',
     name: 'Jazz Fusion',
-    description: 'Complex chords, syncopation, chromaticism',
+    emoji: '🎷',
+    category: 'Jazz',
+    description: 'Complex chords, syncopation, chromaticism with funk/rock energy',
     characteristics: {
-      harmonic: {
-        complexity: 0.9,
-        jazzInfluence: 0.9,
-        modalFlavor: 0.8,
-        chromaticism: 0.8
-      },
-      melodic: {
-        motivicDevelopment: 0.8,
-        contourVariety: 0.9,
-        rhythmicComplexity: 0.9,
-        range: 2.0
-      },
-      dynamics: {
-        expressiveness: 0.8,
-        microTiming: 0.8,
-        accentuation: 0.7
-      }
+      harmonic: { complexity: 0.9, jazzInfluence: 0.9, modalFlavor: 0.8, chromaticism: 0.8 },
+      melodic: { motivicDevelopment: 0.8, contourVariety: 0.9, rhythmicComplexity: 0.9, range: 2.0 },
+      dynamics: { expressiveness: 0.8, microTiming: 0.8, accentuation: 0.7 }
     }
   },
+  {
+    id: 'blues',
+    name: 'Blues',
+    emoji: '🎸',
+    category: 'Jazz',
+    description: '12-bar progressions, blue notes, call-and-response, soulful bends',
+    characteristics: {
+      harmonic: { complexity: 0.4, jazzInfluence: 0.5, modalFlavor: 0.3, chromaticism: 0.5 },
+      melodic: { motivicDevelopment: 0.6, contourVariety: 0.5, rhythmicComplexity: 0.4, range: 1.5 },
+      dynamics: { expressiveness: 0.8, microTiming: 0.7, accentuation: 0.6 }
+    }
+  },
+  // Hip-Hop & Urban
+  {
+    id: 'hip-hop',
+    name: 'Hip-Hop',
+    emoji: '🎤',
+    category: 'Urban',
+    description: 'Heavy bass, syncopated drums, sampling, minimalist harmony',
+    characteristics: {
+      harmonic: { complexity: 0.3, jazzInfluence: 0.2, modalFlavor: 0.3, chromaticism: 0.2 },
+      melodic: { motivicDevelopment: 0.5, contourVariety: 0.4, rhythmicComplexity: 0.7, range: 1.3 },
+      dynamics: { expressiveness: 0.6, microTiming: 0.8, accentuation: 0.9 }
+    }
+  },
+  {
+    id: 'trap',
+    name: 'Trap',
+    emoji: '🔥',
+    category: 'Urban',
+    description: '808 bass, hi-hat rolls, dark atmosphere, hard-hitting beats',
+    characteristics: {
+      harmonic: { complexity: 0.2, jazzInfluence: 0.1, modalFlavor: 0.2, chromaticism: 0.3 },
+      melodic: { motivicDevelopment: 0.4, contourVariety: 0.3, rhythmicComplexity: 0.8, range: 1.2 },
+      dynamics: { expressiveness: 0.5, microTiming: 0.9, accentuation: 0.9 }
+    }
+  },
+  {
+    id: 'rnb',
+    name: 'R&B / Soul',
+    emoji: '💜',
+    category: 'Urban',
+    description: 'Smooth grooves, vocal runs, jazz-influenced chords, emotional depth',
+    characteristics: {
+      harmonic: { complexity: 0.6, jazzInfluence: 0.6, modalFlavor: 0.5, chromaticism: 0.5 },
+      melodic: { motivicDevelopment: 0.7, contourVariety: 0.7, rhythmicComplexity: 0.6, range: 2.0 },
+      dynamics: { expressiveness: 0.9, microTiming: 0.8, accentuation: 0.6 }
+    }
+  },
+  // African
+  {
+    id: 'afrobeat',
+    name: 'Afrobeat',
+    emoji: '🌍',
+    category: 'African',
+    description: 'Complex polyrhythms, call-and-response, horn sections, groove-heavy',
+    characteristics: {
+      harmonic: { complexity: 0.5, jazzInfluence: 0.4, modalFlavor: 0.6, chromaticism: 0.3 },
+      melodic: { motivicDevelopment: 0.6, contourVariety: 0.6, rhythmicComplexity: 0.9, range: 1.8 },
+      dynamics: { expressiveness: 0.7, microTiming: 0.9, accentuation: 0.8 }
+    }
+  },
+  {
+    id: 'afropop',
+    name: 'Afropop',
+    emoji: '🎊',
+    category: 'African',
+    description: 'Infectious rhythms, melodic hooks, modern production, dance-friendly',
+    characteristics: {
+      harmonic: { complexity: 0.4, jazzInfluence: 0.2, modalFlavor: 0.4, chromaticism: 0.3 },
+      melodic: { motivicDevelopment: 0.5, contourVariety: 0.6, rhythmicComplexity: 0.7, range: 1.7 },
+      dynamics: { expressiveness: 0.7, microTiming: 0.7, accentuation: 0.7 }
+    }
+  },
+  // Indian Classical
+  {
+    id: 'indian-classical',
+    name: 'Indian Classical',
+    emoji: '🪕',
+    category: 'World',
+    description: 'Ragas, complex ornamentations, improvisation, drone-based harmony',
+    characteristics: {
+      harmonic: { complexity: 0.7, jazzInfluence: 0.1, modalFlavor: 0.9, chromaticism: 0.6 },
+      melodic: { motivicDevelopment: 0.8, contourVariety: 0.9, rhythmicComplexity: 0.8, range: 2.3 },
+      dynamics: { expressiveness: 0.9, microTiming: 0.9, accentuation: 0.7 }
+    }
+  },
+  {
+    id: 'bollywood',
+    name: 'Bollywood',
+    emoji: '🎬',
+    category: 'World',
+    description: 'Blend of Indian classical & pop, emotional melodies, dramatic arrangements',
+    characteristics: {
+      harmonic: { complexity: 0.6, jazzInfluence: 0.3, modalFlavor: 0.7, chromaticism: 0.5 },
+      melodic: { motivicDevelopment: 0.7, contourVariety: 0.8, rhythmicComplexity: 0.6, range: 2.2 },
+      dynamics: { expressiveness: 0.9, microTiming: 0.6, accentuation: 0.8 }
+    }
+  },
+  // Latin
+  {
+    id: 'latin',
+    name: 'Latin',
+    emoji: '💃',
+    category: 'World',
+    description: 'Salsa, bossa nova, samba - syncopated rhythms, percussion-rich',
+    characteristics: {
+      harmonic: { complexity: 0.6, jazzInfluence: 0.5, modalFlavor: 0.5, chromaticism: 0.4 },
+      melodic: { motivicDevelopment: 0.6, contourVariety: 0.7, rhythmicComplexity: 0.8, range: 1.9 },
+      dynamics: { expressiveness: 0.8, microTiming: 0.8, accentuation: 0.8 }
+    }
+  },
+  // Electronic
+  {
+    id: 'edm',
+    name: 'EDM / Dance',
+    emoji: '🎧',
+    category: 'Electronic',
+    description: 'Big drops, buildup tension, four-on-floor beats, synth-heavy',
+    characteristics: {
+      harmonic: { complexity: 0.4, jazzInfluence: 0.2, modalFlavor: 0.4, chromaticism: 0.3 },
+      melodic: { motivicDevelopment: 0.5, contourVariety: 0.6, rhythmicComplexity: 0.6, range: 1.8 },
+      dynamics: { expressiveness: 0.8, microTiming: 0.3, accentuation: 0.9 }
+    }
+  },
+  {
+    id: 'ambient',
+    name: 'Ambient / Chill',
+    emoji: '🌙',
+    category: 'Electronic',
+    description: 'Atmospheric pads, minimal percussion, evolving textures, meditative',
+    characteristics: {
+      harmonic: { complexity: 0.5, jazzInfluence: 0.2, modalFlavor: 0.6, chromaticism: 0.4 },
+      melodic: { motivicDevelopment: 0.4, contourVariety: 0.3, rhythmicComplexity: 0.2, range: 1.5 },
+      dynamics: { expressiveness: 0.5, microTiming: 0.3, accentuation: 0.2 }
+    }
+  },
+  // Rock
   {
     id: 'progressive-rock',
     name: 'Progressive Rock',
-    description: 'Odd meters, modulation, dramatic dynamics',
+    emoji: '🎸',
+    category: 'Rock',
+    description: 'Odd meters, modulation, dramatic dynamics, complex structures',
     characteristics: {
-      harmonic: {
-        complexity: 0.7,
-        jazzInfluence: 0.5,
-        modalFlavor: 0.7,
-        chromaticism: 0.6
-      },
-      melodic: {
-        motivicDevelopment: 0.7,
-        contourVariety: 0.8,
-        rhythmicComplexity: 0.8,
-        range: 2.2
-      },
-      dynamics: {
-        expressiveness: 0.9,
-        microTiming: 0.6,
-        accentuation: 0.9
-      }
+      harmonic: { complexity: 0.7, jazzInfluence: 0.5, modalFlavor: 0.7, chromaticism: 0.6 },
+      melodic: { motivicDevelopment: 0.7, contourVariety: 0.8, rhythmicComplexity: 0.8, range: 2.2 },
+      dynamics: { expressiveness: 0.9, microTiming: 0.6, accentuation: 0.9 }
     }
   },
   {
+    id: 'pop',
+    name: 'Pop',
+    emoji: '⭐',
+    category: 'Popular',
+    description: 'Catchy hooks, simple structure, verse-chorus form, radio-friendly',
+    characteristics: {
+      harmonic: { complexity: 0.4, jazzInfluence: 0.2, modalFlavor: 0.3, chromaticism: 0.2 },
+      melodic: { motivicDevelopment: 0.5, contourVariety: 0.5, rhythmicComplexity: 0.4, range: 1.6 },
+      dynamics: { expressiveness: 0.6, microTiming: 0.4, accentuation: 0.6 }
+    }
+  },
+  // Minimalist
+  {
     id: 'minimalist',
     name: 'Minimalist',
-    description: 'Simple harmony, evolving patterns, subtle development',
+    emoji: '⚪',
+    category: 'Contemporary',
+    description: 'Simple harmony, evolving patterns, subtle development, repetitive',
     characteristics: {
-      harmonic: {
-        complexity: 0.3,
-        jazzInfluence: 0.1,
-        modalFlavor: 0.4,
-        chromaticism: 0.2
-      },
-      melodic: {
-        motivicDevelopment: 0.6,
-        contourVariety: 0.4,
-        rhythmicComplexity: 0.5,
-        range: 1.5
-      },
-      dynamics: {
-        expressiveness: 0.4,
-        microTiming: 0.3,
-        accentuation: 0.3
-      }
+      harmonic: { complexity: 0.3, jazzInfluence: 0.1, modalFlavor: 0.4, chromaticism: 0.2 },
+      melodic: { motivicDevelopment: 0.6, contourVariety: 0.4, rhythmicComplexity: 0.5, range: 1.5 },
+      dynamics: { expressiveness: 0.4, microTiming: 0.3, accentuation: 0.3 }
     }
   }
 ];

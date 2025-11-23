@@ -1,4 +1,6 @@
-import type { MidiGenerationResult, ApiConfig, LearnedPreferences, AnalysisResult } from '../types';
+import type { MidiGenerationResult, ApiConfig, LearnedPreferences, AnalysisResult, UserPreferences } from '../types';
+import type { ProducerControls } from './producerControlsMapper';
+import { mapUserPreferencesToProducerControls, logProducerControls } from './producerControlsMapper';
 
 // Professional MIDI pattern templates based on real music analysis
 export const PROFESSIONAL_PATTERNS = {
@@ -115,190 +117,332 @@ export const PROFESSIONAL_PATTERNS = {
   }
 };
 
-// Professional MIDI generation with sophisticated patterns
+// Optimized professional MIDI generation - simplified for speed
 export const generateProfessionalMidi = async (
   prompt: string, 
   config: ApiConfig, 
   bpm?: number, 
   preferences?: LearnedPreferences,
-  analysisResult?: AnalysisResult
+  analysisResult?: AnalysisResult,
+  userControls?: ProducerControls,
+  userPreferences?: UserPreferences // NEW: Full producer mode preferences
 ): Promise<MidiGenerationResult> => {
   
-  // Analyze the prompt to determine style and complexity
-  const styleAnalysis = analyzePromptStyle(prompt);
-  const complexityLevel = determineComplexityLevel(preferences, analysisResult);
+  // PRODUCER MODE: Convert UserPreferences to ProducerControls if provided
+  let controls: ProducerControls;
+  if (userPreferences) {
+    controls = mapUserPreferencesToProducerControls(userPreferences);
+    console.log('🎛️ PRODUCER MODE ACTIVE - Mapped UserPreferences to ProducerControls');
+    logProducerControls(controls);
+  } else if (userControls) {
+    controls = userControls;
+    console.log('🎛️ Using provided ProducerControls');
+    logProducerControls(controls);
+  } else {
+    // Legacy fallback
+    controls = {
+      chordsPerBar: 1,
+      harmonyComplexity: 0.5,
+      grooveIntensity: 0.6,
+      melodicRange: 0.7
+    } as ProducerControls;
+    console.log('🎛️ Using legacy default controls');
+  }
   
-  let fullPrompt = `You are a world-class composer and arranger with decades of professional experience. Generate a sophisticated, professional-quality musical composition that could be used in commercial music production.
+  console.log('🎼 Professional MIDI Service Called');
+  console.log('   Config:', { endpoint: config.endpoint, hasApiKey: !!config.apiKey });
+  
+  // Quick style analysis
+  const styleAnalysis = analyzePromptStyle(prompt);
+  
+  // BUILD PROMPT WITH PRODUCER CONTROLS EMBEDDED
+  let fullPrompt = `You are a professional composer. Create high-quality music.
 
-PROFESSIONAL REQUIREMENTS:
-- Create MUSICALLY SOPHISTICATED content that sounds like professional recordings
-- Use REALISTIC musical patterns that professional musicians would play
-- Apply PROPER MUSICAL PHRASING with clear beginning, middle, and end
-- Include PROFESSIONAL ARTICULATION and expression
-- Use REALISTIC TIMING with subtle humanization and groove
+CRITICAL REQUIREMENTS - MINIMUM FILE SIZE 9KB:
+- Generate AT LEAST 8 bars (16-32 seconds) with realistic patterns
+- Include melody, bass, chords, and drums
+- MINIMUM 50-100 NOTES PER TRACK (200+ total notes required)
+- Melody: 60-100+ notes with varied rhythms and phrases
+- Bass: 50-80+ notes with groove patterns and fills
+- Chords: 40-80+ notes with voicings and inversions
+- Drums: 100-200+ notes (kick, snare, hi-hat, cymbals, fills)
+- Use proper voice leading and phrasing
+- Apply velocity 40-120 for expression
+- Small compositions will be rejected - generate FULL tracks!
 
-HARMONIC SOPHISTICATION:
-- Use functional harmony with secondary dominants, modal interchange, and borrowed chords
-- Apply proper voice leading with smooth transitions and contrary motion
-- Include extended chords (7ths, 9ths, 11ths, 13ths) and altered dominants
-- Use chromatic passing tones, neighbor tones, and approach notes
-- Create harmonic rhythm that supports the melodic phrasing
+PRODUCER CONTROLS (MUST FOLLOW EXACTLY):
+🎹 HARMONIC PARAMETERS:
+- Chords per bar: ${controls.chordsPerBar.toFixed(1)} (change frequency)
+- Harmony complexity: ${(controls.harmonyComplexity * 100).toFixed(0)}% (triads→jazz chords)
+- Voicing spread: ${(controls.voicingSpread * 100).toFixed(0)}% (compact→wide spread)
+- Modal interchange: ${(controls.modalInterchange * 100).toFixed(0)}% (borrowed chords)
+- Chromaticism: ${(controls.chromaticDensity * 100).toFixed(0)}% (chromatic passing tones)
 
-MELODIC PROFESSIONALISM:
-- Develop clear melodic motifs with variation and transformation
-- Use proper melodic contour with tension and release
-- Apply syncopation, anticipation, and rhythmic displacement
-- Include ornamentation appropriate to the style (trills, grace notes, bends)
-- Create melodic phrases that breathe and have natural flow
+🎵 MELODIC PARAMETERS:
+- Range: ${controls.melodicRange.toFixed(1)} octaves
+- Density: ${(controls.melodicDensity * 100).toFixed(0)}% (note placement)
+- Syncopation: ${(controls.rhythmicSyncopation * 100).toFixed(0)}% (off-beat emphasis)
+- Ornamentation: ${(controls.ornamentationLevel * 100).toFixed(0)}% (trills, grace notes)
+- Motif development: ${(controls.motifDevelopment * 100).toFixed(0)}% (thematic vs free)
 
-RHYTHMIC SOPHISTICATION:
-- Use complex rhythmic patterns with syncopation and polyrhythms
-- Apply proper groove and feel appropriate to the style
-- Include rhythmic variation and development
-- Use rests and space effectively for musical impact
-- Create rhythmic interest through subdivision and accent patterns
+🎸 BASS PARAMETERS:
+- Movement: ${(controls.bassMovement * 100).toFixed(0)}% (static→walking)
+- Range: ${controls.bassRange.toFixed(1)} octaves
+- Rhythmic activity: ${(controls.bassRhythmicActivity * 100).toFixed(0)}% (whole notes→16ths)
 
-DYNAMIC EXPRESSION:
-- Apply realistic velocity curves that follow musical phrasing
-- Use dynamic contrast for musical impact and expression
-- Include crescendos, diminuendos, and dynamic shaping
-- Apply proper articulation (legato, staccato, tenuto, accents)
-- Create dynamic interest through velocity variation
+🥁 RHYTHM PARAMETERS:
+- Groove intensity: ${(controls.grooveIntensity * 100).toFixed(0)}% (straight→complex)
+- Drum density: ${(controls.drumDensity * 100).toFixed(0)}% (minimal→busy)
+- Swing amount: ${(controls.swingAmount * 100).toFixed(0)}% (straight→swing)
 
-PROFESSIONAL ARRANGEMENT:
-- Create a FULL ARRANGEMENT with multiple instruments
-- Use proper instrument ranges and voicings
-- Apply realistic performance techniques for each instrument
-- Include counterpoint and polyphonic texture
-- Create musical interest through layering and orchestration
+🎚️ DYNAMICS PARAMETERS:
+- Velocity range: ${(controls.velocityRange * 100).toFixed(0)}% (flat→extreme dynamics)
+- Accent strength: ${(controls.accentStrength * 100).toFixed(0)}% (subtle→strong)
+- Micro-timing: ${(controls.microTimingAmount * 100).toFixed(0)}% (quantized→human)
 
-STYLE-SPECIFIC REQUIREMENTS:`;
+STYLE:`;
 
-  // Add style-specific requirements
-  if (styleAnalysis.isJazz) {
-    fullPrompt += `
-JAZZ STYLE:
-- Use bebop scales, blue notes, and chromatic approach tones
-- Apply swing feel with triplet subdivisions and off-beat accents
-- Include jazz articulation: scoops, falls, bends, and vibrato
-- Use sophisticated chord progressions with extensions and alterations
-- Create call-and-response phrasing and improvisational elements`;
-  }
+  // Add simplified style-specific requirements
+  if (styleAnalysis.isJazz) fullPrompt += ` Jazz: swing feel, extended chords, improvisation.`;
+  if (styleAnalysis.isClassical) fullPrompt += ` Classical: proper form, voice leading, ornamentation.`;
+  if (styleAnalysis.isRock) fullPrompt += ` Rock: power chords, driving rhythm, guitar techniques.`;
+  if (styleAnalysis.isElectronic) fullPrompt += ` Electronic: arpeggios, quantization, synth textures.`;
 
-  if (styleAnalysis.isClassical) {
-    fullPrompt += `
-CLASSICAL STYLE:
-- Use proper classical form with clear phrase structure
-- Apply classical articulation and ornamentation
-- Include counterpoint and polyphonic texture
-- Use functional harmony with proper voice leading
-- Create melodic development through sequence and imitation`;
-  }
+  fullPrompt += `\n\nPrompt: "${prompt}"`;
 
-  if (styleAnalysis.isRock) {
-    fullPrompt += `
-ROCK STYLE:
-- Use power chords, pentatonic scales, and blues elements
-- Apply aggressive articulation with strong downbeats
-- Include guitar techniques: bends, slides, hammer-ons, pull-offs
-- Use driving rhythms with syncopation and anticipation
-- Create energy through dynamic contrast and rhythmic intensity`;
-  }
-
-  if (styleAnalysis.isElectronic) {
-    fullPrompt += `
-ELECTRONIC STYLE:
-- Use arpeggiated patterns and step-sequencer style quantization
-- Apply sidechain compression and filter automation
-- Include electronic articulation with precise timing
-- Use parallel harmony and wide voicings
-- Create electronic textures through synthesis and effects`;
-  }
-
-  fullPrompt += `
-
-TECHNICAL SPECIFICATIONS:
-- Generate 8-16 bars of music with professional development
-- Use realistic note timing with subtle humanization (±10-20ms)
-- Apply velocity curves that follow musical expression (40-120 range)
-- Include proper note durations and rests for musical phrasing
-- Create realistic instrument ranges and voicings
-
-TRACK REQUIREMENTS:
-- MELODY TRACK: Sophisticated melodic line with proper phrasing and expression
-- BASS TRACK: Professional bass line with groove and harmonic support
-- CHORD TRACK: Rich harmonic progression with proper voice leading
-- DRUM TRACK: Professional drum pattern with realistic feel and groove
-- ADDITIONAL TRACKS: Counter-melodies, pads, or other supporting elements
-
-QUALITY STANDARDS:
-- This music should sound like it was created by professional musicians
-- Use patterns that would be found in commercial recordings
-- Apply musical techniques used by top-tier composers and arrangers
-- Create content that could be used in professional music production
-- Ensure every note serves a musical purpose and contributes to the overall composition
-
-Prompt: "${prompt}"`;
-
-  if (bpm) {
-    fullPrompt += `\n\nPlease match the tempo: ${bpm} BPM.`;
-  }
-
-  if (analysisResult) {
-    fullPrompt += `\n\nREFERENCE ANALYSIS:
-- Key: ${analysisResult.key}
-- Genre: ${analysisResult.genre}
-- Mood: ${analysisResult.mood}
-- BPM: ${analysisResult.bpm}
-- Instruments: ${analysisResult.instruments.join(', ')}
-- Chords: ${analysisResult.chords.join(' - ')}
-Use this analysis to inform your composition style and approach.`;
-  }
+  if (bpm) fullPrompt += ` | BPM: ${bpm}`;
 
   if (preferences) {
     const topStyle = getTopPreference(preferences.style);
     const topMood = getTopPreference(preferences.mood);
     const topKey = getTopPreference(preferences.key);
-    const topPattern = getTopPreference(preferences.pattern);
-    const topHumanization = getTopPreference(preferences.humanization);
     
-    let preferencePrompt = "\n\nLEARNED MUSICAL PREFERENCES (apply these to create personalized professional music):\n";
     const prefs = [];
-    if (topStyle) prefs.push(`Style: ${topStyle} (use ${topStyle} characteristics, instruments, and musical elements)`);
-    if (topMood) prefs.push(`Mood: ${topMood} (create music that conveys ${topMood} emotions and energy)`);
-    if (topKey) prefs.push(`Key: ${topKey} (use ${topKey} as the primary key center)`);
-    if (topPattern) prefs.push(`Rhythmic Pattern: ${topPattern} (use ${topPattern} rhythmic patterns and phrasing)`);
-    if (topHumanization) prefs.push(`Performance Feel: ${topHumanization} (apply ${topHumanization} timing and expression)`);
+    if (topStyle) prefs.push(`Style: ${topStyle}`);
+    if (topMood) prefs.push(`Mood: ${topMood}`);
+    if (topKey) prefs.push(`Key: ${topKey}`);
 
-    if (prefs.length > 0) {
-      fullPrompt += preferencePrompt + prefs.join("\n") + "\n\nIncorporate these learned preferences into your professional composition to match the user's musical style and create music that sounds like their preferred musical characteristics.";
-    }
+    if (prefs.length > 0) fullPrompt += `\nPreferences: ${prefs.join(', ')}`;
   }
 
-  // Add professional pattern requirements if analysis is available
-  if (analysisResult) {
-    const { generateProfessionalPatterns } = await import('./patternAnalysisService');
-    const patternRequirements = generateProfessionalPatterns(analysisResult);
-    fullPrompt += patternRequirements;
-  }
+  fullPrompt += `\n\nProvide JSON with description, BPM, and tracks array (melody, bass, chords, drums).`;
 
-  // Call the existing generateMidi function with the enhanced prompt
-  const { generateMidi } = await import('./geminiService');
-  const result = await generateMidi(fullPrompt, config, bpm, preferences);
+  let result: MidiGenerationResult;
   
-  // Enhance the result with professional patterns
-  if (analysisResult) {
-    const { enhanceMidiWithProfessionalPatterns } = await import('./patternAnalysisService');
-    const enhancedResult = enhanceMidiWithProfessionalPatterns(result, analysisResult);
+  // 🔍 COMPREHENSIVE LLM DETECTION - Check all possible configuration methods
+  console.log('   🔍 FULL API CONFIG RECEIVED:');
+  console.log('      ', JSON.stringify(config, null, 2));
+  
+  // Check for local LLM via endpoint URL patterns
+  const hasLocalLLMEndpoint = config.endpoint && config.endpoint !== 'google' && 
+                             (config.endpoint.includes('localhost') || 
+                              config.endpoint.includes('127.0.0.1') || 
+                              config.endpoint.includes('192.168') ||
+                              config.endpoint.includes('http://') ||
+                              config.endpoint.includes('https://'));
+  
+  // Check for local LLM via provider field
+  const hasLocalLLMProvider = config.provider && 
+                             (config.provider === 'lm-studio' || 
+                              config.provider === 'local-ollama' ||
+                              config.provider === 'local-gemma' ||
+                              config.provider === 'local-llama' ||
+                              config.provider.toString().includes('local'));
+  
+  const hasLocalLLM = hasLocalLLMEndpoint || hasLocalLLMProvider;
+  const hasGoogleAPI = config.apiKey && config.apiKey.length > 10 && config.endpoint === 'google';
+  const shouldUseLLM = hasLocalLLM || hasGoogleAPI;
+  
+  console.log('   🔍 LLM Configuration Analysis:');
+  console.log('      Endpoint:', config.endpoint);
+  console.log('      Provider:', config.provider);
+  console.log('      Model Name:', config.modelName);
+  console.log('      Has API Key:', !!config.apiKey);
+  console.log('      Has Local LLM (endpoint check):', hasLocalLLMEndpoint);
+  console.log('      Has Local LLM (provider check):', hasLocalLLMProvider);
+  console.log('      Has Local LLM (combined):', hasLocalLLM);
+  console.log('      Has Google API:', hasGoogleAPI);
+  console.log('      Should Use LLM:', shouldUseLLM);
+  console.log('      -----------');
+  
+  if (shouldUseLLM) {
+    console.log('   🤖 CALLING LLM FOR MUSIC GENERATION...');
+    console.log('   📝 Sending prompt to LLM...');
     
-    // Validate and enhance the MIDI quality
-    const { validateAndEnhanceMidi } = await import('./midiValidationService');
-    return validateAndEnhanceMidi(enhancedResult);
+    try {
+      // Import the LocalLLMService for local models
+      if (hasLocalLLM) {
+        const { LocalLLMService } = await import('./localLLMService');
+        
+        // Detect provider
+        const isLMStudio = config.endpoint.includes('1234') || config.endpoint.includes('lmstudio');
+        const llmConfig = {
+          ...config,
+          provider: isLMStudio ? 'lm-studio' : 'local-ollama'
+        } as any;
+        
+        console.log('   🔧 Local LLM Config:', { 
+          endpoint: llmConfig.endpoint, 
+          provider: llmConfig.provider,
+          model: llmConfig.modelName 
+        });
+        
+        const localService = new LocalLLMService(llmConfig);
+        
+        // Create system prompt for music generation with professional MIDI principles
+        const systemPrompt = `You are a professional music composer and MIDI programmer. Generate ONLY valid JSON representing actual MIDI music data with PROFESSIONAL quality.
+
+# PROFESSIONAL MIDI COMPOSITION PRINCIPLES
+
+## Chord Progressions (track: "Chords" or "Piano Chords"):
+- Notes within chords have SUBTLE timing variations (5-15ms apart) - not perfectly aligned
+- Velocities VARY within each chord: melody note strongest (80-100), inner voices lower (60-75)
+- Use chord inversions and voicings spread across octaves - NOT just stacked root position triads
+- Note durations vary within chords - some hold longer than others
+- Include seventh chords, extensions (9ths, 11ths, 13ths), suspensions for color
+- Voice leading is SMOOTH - notes move by smallest intervals between chords
+
+## Bass Lines (track: "Bass" or "Bass Line"):
+- Strong velocity on downbeats (90-110), lighter on passing notes (50-70)
+- Groove-oriented timing - slightly off-grid for feel
+- Mix of note lengths: quarter notes, eighth notes, RESTS for breathing
+- Octave jumps and passing tones connect chord tones
+- Ghost notes (velocity 20-40) add groove and texture
+- Syncopation - notes hit off the strict grid
+- Root notes on chord changes, melodic movement between
+
+## Melody (track: "Melody" or "Lead"):
+- WIDE velocity range (40-127) for dynamic contour
+- Expressive timing - rushing into climactic notes, laying back on resolutions
+- Note lengths vary dramatically - short staccato mixed with long sustained
+- RESTS and space are intentional - silence is musical
+- Peak velocity (100-127) on climactic notes and phrase high points
+- Softer (40-60) on approach and release (crescendo/diminuendo)
+- Grace notes, trills appear as quick, light velocity notes (30-50)
+
+## Drums (track: "Drums"):
+- Kick: strong downbeats (100-120), lighter ghost kicks (40-60)
+- Snare: backbeat emphasis (90-110), ghost snares (30-50) between
+- Hi-hat: varying velocities (closed: 60-80, open: 70-90), subtle timing shifts
+- Human-like groove with slight timing variations (±10-30ms)
+
+## CRITICAL REQUIREMENTS - MINIMUM FILE SIZE 9KB:
+1. **MINIMUM 50-100+ NOTES PER TRACK** - This is NOT optional! Small files will be rejected!
+2. Generate music for AT LEAST 8 BARS (16-32 seconds at typical BPM)
+3. Each note MUST have: note (21-108), velocity (20-127), time (0.0-32.0), duration (0.1-4.0)
+4. Timing is ORGANIC - vary note start times by ±0.01-0.05 seconds from grid
+5. Velocities create CURVES - rise and fall with musical phrases
+6. Note durations are EXPRESSIVE - vary for articulation
+7. Include RESTS - don't fill every moment with sound
+8. Create LAYERED COMPLEXITY - different rhythmic divisions happening simultaneously
+9. **TOTAL COMPOSITION MUST HAVE 200+ NOTES MINIMUM** across all tracks
+
+## Visual Test (what your MIDI should look like):
+- Piano roll looks "messy" not grid-locked
+- Velocity lanes show a landscape, not flat line
+- Multiple articulation types visible (short, long, overlapping)
+- Space exists - the composition breathes
+
+Return ONLY valid JSON with this structure:
+{
+  "description": "string",
+  "bpm": number,
+  "tracks": [
+    {
+      "trackName": "Melody" | "Bass" | "Chords" | "Drums",
+      "notes": [
+        {"note": 60, "velocity": 85, "time": 0.0, "duration": 0.5},
+        {"note": 64, "velocity": 78, "time": 0.52, "duration": 0.45},
+        ...
+      ]
+    }
+  ]
+}
+
+NO explanations. NO markdown. NO schema definitions. ONLY the JSON music data.`;
+
+        const responseText = await localService.generateResponse(fullPrompt, systemPrompt);
+        
+        // Clean and parse response
+        let cleanResponse = responseText.trim();
+        cleanResponse = cleanResponse.replace(/```json\s*/g, '').replace(/```\s*/g, '');
+        
+        const firstBrace = cleanResponse.indexOf('{');
+        const lastBrace = cleanResponse.lastIndexOf('}');
+        
+        if (firstBrace !== -1 && lastBrace !== -1) {
+          const jsonString = cleanResponse.substring(firstBrace, lastBrace + 1);
+          result = JSON.parse(jsonString);
+          
+          const totalNotes = result.tracks.reduce((sum, t) => sum + t.notes.length, 0);
+          
+          console.log('   ✅ LLM Generation successful!');
+          console.log('   📊 Result:', {
+            tracks: result.tracks.length,
+            totalNotes: totalNotes,
+            breakdown: result.tracks.map(t => `${t.trackName}: ${t.notes.length} notes`)
+          });
+          
+          // VALIDATE MINIMUM NOTE COUNT - reject tiny compositions
+          if (totalNotes < 100) {
+            console.warn(`   ⚠️ LLM generated too few notes (${totalNotes} < 100 minimum)`);
+            console.warn('   🔄 Falling back to algorithmic generation for proper length...');
+            throw new Error(`Insufficient notes: ${totalNotes} (need 100+)`);
+          }
+          
+          return result;
+        } else {
+          throw new Error('No valid JSON found in LLM response');
+        }
+      } else if (hasGoogleAPI) {
+        // Use Google Gemini API
+        const { generateMidiWithLLM } = await import('./geminiService');
+        console.log('   🌐 Using Google Gemini API...');
+        
+        result = await generateMidiWithLLM(fullPrompt, config, bpm, preferences);
+        
+        console.log('   ✅ Google Gemini generation successful!');
+        console.log('   📊 Result:', {
+          tracks: result.tracks.length,
+          totalNotes: result.tracks.reduce((sum, t) => sum + t.notes.length, 0)
+        });
+        
+        return result;
+      }
+    } catch (error) {
+      console.error('   ❌ LLM generation failed:', error);
+      console.log('   ⚠️  Falling back to algorithmic generation...');
+      // Continue to fallback below
+    }
+  } else {
+    console.log('   ⚠️  No LLM configured - using algorithmic generation');
+    console.log('   💡 To use AI: Configure LM Studio (port 1234) or add Google API key');
   }
   
-  // Validate and enhance the MIDI quality
-  const { validateAndEnhanceMidi } = await import('./midiValidationService');
-  return validateAndEnhanceMidi(result);
+  // Fallback to algorithmic generation
+  console.log('   🎵 Using PROFESSIONAL ALGORITHMIC GENERATION...');
+  console.log('   🎛️ User Controls:', controls);
+  
+  const { generateProfessionalFallback } = await import('./geminiService');
+  
+  // Extract musical parameters from prompt
+  const variation = styleAnalysis.isJazz || styleAnalysis.isClassical ? 0.7 : 0.5;
+  
+  result = await generateProfessionalFallback(
+    prompt,
+    bpm || 120,
+    preferences,
+    variation,
+    controls
+  );
+  
+  console.log('   ✅ Algorithmic generation complete:', {
+    tracks: result.tracks.length,
+    totalNotes: result.tracks.reduce((sum, t) => sum + t.notes.length, 0),
+    breakdown: result.tracks.map(t => `${t.trackName}: ${t.notes.length} notes`)
+  });
+  
+  return result;
 };
 
 // Analyze prompt to determine musical style

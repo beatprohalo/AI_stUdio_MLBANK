@@ -1,6 +1,7 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { ModelProvider, ApiConfig } from '../types';
 import { ChipIcon } from './icons';
+import { fetchAvailableModels } from '../services/localLLMService';
 
 interface ModelSelectionCardProps {
   apiConfig: ApiConfig;
@@ -15,6 +16,28 @@ const ModelSelectionCard: React.FC<ModelSelectionCardProps> = ({
   connectionStatus,
   onTestConnection
 }) => {
+  const [availableModels, setAvailableModels] = useState<string[]>([]);
+  const [isLoadingModels, setIsLoadingModels] = useState(false);
+
+  // Fetch available models when provider or endpoint changes
+  useEffect(() => {
+    const loadModels = async () => {
+      if (apiConfig.provider === ModelProvider.LM_STUDIO || 
+          apiConfig.provider === ModelProvider.LOCAL_OLLAMA ||
+          apiConfig.provider === ModelProvider.LOCAL_GEMMA ||
+          apiConfig.provider === ModelProvider.LOCAL_LLAMA) {
+        setIsLoadingModels(true);
+        const models = await fetchAvailableModels(apiConfig.endpoint, apiConfig.provider);
+        setAvailableModels(models);
+        setIsLoadingModels(false);
+      } else {
+        setAvailableModels([]);
+      }
+    };
+
+    loadModels();
+  }, [apiConfig.provider, apiConfig.endpoint]);
+
   const handleProviderChange = (provider: ModelProvider) => {
     let endpoint = '';
     let modelName = '';
@@ -34,6 +57,10 @@ const ModelSelectionCard: React.FC<ModelSelectionCardProps> = ({
       case ModelProvider.LOCAL_OLLAMA:
         endpoint = 'http://localhost:11434';
         modelName = 'llama3:latest';
+        break;
+      case ModelProvider.LM_STUDIO:
+        endpoint = 'http://localhost:1234'; // LM Studio default
+        modelName = ''; // Leave empty to use whatever model is loaded in LM Studio
         break;
       case ModelProvider.CUSTOM:
         endpoint = 'http://localhost:8000';
@@ -60,12 +87,25 @@ const ModelSelectionCard: React.FC<ModelSelectionCardProps> = ({
     onApiConfigChange({ ...apiConfig, modelName: e.target.value });
   };
 
+  const handleRefreshModels = async () => {
+    if (apiConfig.provider === ModelProvider.LM_STUDIO || 
+        apiConfig.provider === ModelProvider.LOCAL_OLLAMA ||
+        apiConfig.provider === ModelProvider.LOCAL_GEMMA ||
+        apiConfig.provider === ModelProvider.LOCAL_LLAMA) {
+      setIsLoadingModels(true);
+      const models = await fetchAvailableModels(apiConfig.endpoint, apiConfig.provider);
+      setAvailableModels(models);
+      setIsLoadingModels(false);
+    }
+  };
+
   const getProviderDisplayName = (provider: ModelProvider) => {
     switch (provider) {
       case ModelProvider.GOOGLE: return 'Google Gemini';
       case ModelProvider.LOCAL_GEMMA: return 'Local Gemma';
       case ModelProvider.LOCAL_LLAMA: return 'Local Llama';
       case ModelProvider.LOCAL_OLLAMA: return 'Local Ollama';
+      case ModelProvider.LM_STUDIO: return 'LM Studio';
       case ModelProvider.CUSTOM: return 'Custom Endpoint';
       default: return 'Unknown';
     }
@@ -77,6 +117,7 @@ const ModelSelectionCard: React.FC<ModelSelectionCardProps> = ({
       case ModelProvider.LOCAL_GEMMA: return 'Local Gemma model via Ollama';
       case ModelProvider.LOCAL_LLAMA: return 'Local Llama model via Ollama';
       case ModelProvider.LOCAL_OLLAMA: return 'Local model via Ollama';
+      case ModelProvider.LM_STUDIO: return 'Local model via LM Studio';
       case ModelProvider.CUSTOM: return 'Custom local or remote endpoint';
       default: return '';
     }
@@ -151,19 +192,47 @@ const ModelSelectionCard: React.FC<ModelSelectionCardProps> = ({
         {/* Model Name (for local models) */}
         {(apiConfig.provider === ModelProvider.LOCAL_GEMMA || 
           apiConfig.provider === ModelProvider.LOCAL_LLAMA || 
-          apiConfig.provider === ModelProvider.LOCAL_OLLAMA) && (
+          apiConfig.provider === ModelProvider.LOCAL_OLLAMA ||
+          apiConfig.provider === ModelProvider.LM_STUDIO) && (
           <div>
-            <label htmlFor="model-name-input" className="block text-on-surface-muted mb-2 font-semibold">
-              MODEL NAME
-            </label>
-            <input
-              id="model-name-input"
-              type="text"
-              value={apiConfig.modelName || ''}
-              onChange={handleModelNameChange}
-              className="w-full bg-input-bg border-2 border-surface-border text-on-surface rounded-md px-3 py-2 focus:ring-2 focus:border-primary transition-all"
-              placeholder="gemma:2b, llama2:7b, etc."
-            />
+            <div className="flex items-center justify-between mb-2">
+              <label htmlFor="model-name-input" className="block text-on-surface-muted font-semibold">
+                MODEL NAME {isLoadingModels && <span className="text-xs text-yellow-400">(Loading...)</span>}
+              </label>
+              {availableModels.length > 0 && (
+                <button
+                  onClick={handleRefreshModels}
+                  className="text-xs text-primary hover:text-primary/80 transition-colors"
+                  disabled={isLoadingModels}
+                >
+                  🔄 Refresh Models
+                </button>
+              )}
+            </div>
+            {availableModels.length > 0 ? (
+              <select
+                id="model-name-input"
+                value={apiConfig.modelName || ''}
+                onChange={(e) => onApiConfigChange({ ...apiConfig, modelName: e.target.value })}
+                className="w-full bg-input-bg border-2 border-surface-border text-on-surface rounded-md px-3 py-2 focus:ring-2 focus:border-primary transition-all"
+              >
+                <option value="">Select a model...</option>
+                {availableModels.map((model) => (
+                  <option key={model} value={model}>
+                    {model}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <input
+                id="model-name-input"
+                type="text"
+                value={apiConfig.modelName || ''}
+                onChange={handleModelNameChange}
+                className="w-full bg-input-bg border-2 border-surface-border text-on-surface rounded-md px-3 py-2 focus:ring-2 focus:border-primary transition-all"
+                placeholder="chatmusician, google/gemma-3n-e4b, gemma:2b, llama2:7b, etc."
+              />
+            )}
           </div>
         )}
 
@@ -190,9 +259,12 @@ const ModelSelectionCard: React.FC<ModelSelectionCardProps> = ({
       {/* Help Text */}
       <div className="mt-4 p-3 bg-surface/50 rounded-md">
         <div className="text-xs text-on-surface-muted">
-          <strong>Local Setup:</strong> For local models, ensure Ollama is running with your desired model installed.
+          <strong>Local Setup:</strong> For local models, ensure Ollama or LM Studio is running with your desired model loaded.
           <br />
-          <strong>Example:</strong> <code>ollama pull llama3:latest</code> then select "Local Llama" above.
+          <strong>Ollama Example:</strong> <code>ollama pull llama3:latest</code> then select "Local Llama" above.
+          <br />
+          <strong>LM Studio:</strong> Load your model in LM Studio (default port 1234) then select "LM Studio" above. 
+          The app will automatically detect available models like Chat Musician, Llama, or Gemma.
         </div>
       </div>
     </div>

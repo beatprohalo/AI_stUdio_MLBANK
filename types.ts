@@ -23,10 +23,12 @@ export enum GenerationModel {
 }
 
 export interface MidiNote {
-  note: number;
+  note?: number; // Legacy field (same as pitch)
+  pitch?: number; // MIDI note number (0-127)
   velocity: number;
   time: number; // in seconds
   duration: number; // in seconds
+  channel?: number; // MIDI channel
 }
 
 export interface MidiTrack {
@@ -75,6 +77,11 @@ export interface LearnedPreferences {
   [MusicalDimension.MELODIC_DEVELOPMENT]: PreferenceWeights;
   [MusicalDimension.DYNAMIC_EXPRESSION]: PreferenceWeights;
   [MusicalDimension.VOICE_LEADING]: PreferenceWeights;
+  // CRITICAL: Actual melodic/rhythmic patterns learned from uploaded MIDI files
+  melodic_intervals?: number[][]; // Array of interval patterns: [[0,2,4,5], [0,4,7,12], ...]
+  rhythmic_patterns?: number[][]; // Array of rhythmic patterns (note durations)
+  note_density?: number; // Average notes per bar from uploads
+  velocity_profile?: { min: number; max: number; avg: number }; // Learned dynamics
 }
 
 export interface LearningSystemState {
@@ -113,6 +120,7 @@ export enum ModelProvider {
   LOCAL_GEMMA = "local-gemma",
   LOCAL_LLAMA = "local-llama",
   LOCAL_OLLAMA = "local-ollama",
+  LM_STUDIO = "lm-studio",
   CUSTOM = "custom"
 }
 
@@ -143,6 +151,8 @@ export interface AdvancedFeedbackSchema {
 export interface MusicalStyleProfile {
   id: string;
   name: string;
+  emoji?: string;
+  category?: string;
   description: string;
   characteristics: {
     harmonic: {

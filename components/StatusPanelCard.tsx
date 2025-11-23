@@ -49,6 +49,10 @@ const StatusPanelCard: React.FC<StatusPanelCardProps> = ({
       case ModelProvider.GOOGLE:
         endpoint = 'google';
         break;
+      case ModelProvider.LM_STUDIO:
+        endpoint = 'http://192.168.1.68:1234';
+        modelName = 'google/gemma-3n-e4b';
+        break;
       case ModelProvider.LOCAL_GEMMA:
         endpoint = 'http://localhost:11434';
         modelName = 'gemma3n:e4b';
@@ -87,6 +91,7 @@ const StatusPanelCard: React.FC<StatusPanelCardProps> = ({
   const getProviderDisplayName = (provider: ModelProvider) => {
     switch (provider) {
       case ModelProvider.GOOGLE: return 'GOOGLE GEMINI';
+      case ModelProvider.LM_STUDIO: return 'LM STUDIO';
       case ModelProvider.LOCAL_GEMMA: return 'LOCAL GEMMA';
       case ModelProvider.LOCAL_LLAMA: return 'LOCAL LLAMA';
       case ModelProvider.LOCAL_OLLAMA: return 'LOCAL OLLAMA';
@@ -207,7 +212,8 @@ const StatusPanelCard: React.FC<StatusPanelCardProps> = ({
         </div>
 
         {/* Model Name (for local models) */}
-        {(apiConfig.provider === ModelProvider.LOCAL_GEMMA || 
+        {(apiConfig.provider === ModelProvider.LM_STUDIO ||
+          apiConfig.provider === ModelProvider.LOCAL_GEMMA || 
           apiConfig.provider === ModelProvider.LOCAL_LLAMA || 
           apiConfig.provider === ModelProvider.LOCAL_OLLAMA) && (
           <div>
@@ -235,6 +241,18 @@ const StatusPanelCard: React.FC<StatusPanelCardProps> = ({
           <button onClick={onTestConnection} className="ml-4 text-green-400 hover:text-white transition-colors">[Test]</button>
         </div>
 
+        {/* Setup Help */}
+        {apiConfig.provider === ModelProvider.LM_STUDIO && connectionStatus === 'failure' && (
+          <div className="col-span-2 mt-2 p-2 bg-yellow-400/10 border border-yellow-400/30 rounded text-xs">
+            <div className="text-yellow-400 font-bold mb-1">LM STUDIO SETUP:</div>
+            <div className="text-yellow-300/80">
+              1. Download LM Studio: <span className="text-green-400">lmstudio.ai</span><br/>
+              2. Load a model (e.g. google/gemma-3n-e4b)<br/>
+              3. Start server on port 1234<br/>
+              4. Endpoint should be: <span className="text-green-400">http://192.168.1.68:1234</span>
+            </div>
+          </div>
+        )}
         {/* Ollama Setup Help */}
         {(apiConfig.provider === ModelProvider.LOCAL_GEMMA || 
           apiConfig.provider === ModelProvider.LOCAL_LLAMA || 

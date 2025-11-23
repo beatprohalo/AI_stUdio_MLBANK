@@ -9,6 +9,13 @@ export interface MidiAnalysisResult {
   humanization: string;
   pattern: string;
   description: string;
+  // NEW: Extracted musical data for learning
+  chordProgression?: string[];
+  melodyNotes?: number[];
+  melodicIntervals?: number[];
+  rhythmicPattern?: number[];
+  noteRange?: { min: number; max: number };
+  avgNotesPerBar?: number;
 }
 
 // Simple MIDI parser to extract basic musical features
@@ -40,7 +47,14 @@ export const analyzeMidiFile = async (file: File, config: ApiConfig): Promise<Mi
           instruments: features.instruments,
           humanization: features.humanization,
           pattern: features.pattern,
-          description: description
+          description: description,
+          // Include extracted musical data
+          chordProgression: features.chordProgression,
+          melodyNotes: features.melodyNotes,
+          melodicIntervals: features.melodicIntervals,
+          rhythmicPattern: features.rhythmicPattern,
+          noteRange: features.noteRange,
+          avgNotesPerBar: features.avgNotesPerBar
         });
       } catch (error) {
         console.error('MIDI analysis error:', error);
@@ -64,6 +78,14 @@ interface MidiFeatures {
   instruments: string[];
   humanization: string;
   pattern: string;
+  // NEW: Actual learned melodic patterns from uploaded files
+  chordProgression?: string[]; // Detected chord progression
+  melodyNotes?: number[]; // Actual melody note sequence
+  melodicIntervals?: number[]; // Sequence of intervals (e.g., [2, -1, 3, -2])
+  rhythmicPattern?: number[]; // Note durations in beats
+  noteRange?: { min: number; max: number }; // MIDI note range
+  avgNotesPerBar?: number;
+  commonPhraseLength?: number; // How many notes in typical phrases
 }
 
 const parseMidiFeatures = (midiData: Uint8Array): MidiFeatures => {
@@ -89,26 +111,112 @@ const parseMidiFeatures = (midiData: Uint8Array): MidiFeatures => {
     }
   }
   
-  // Analyze note patterns to determine key and mood
+  // EXTRACT ACTUAL MELODIC PATTERNS from uploaded MIDI
   const noteCounts = new Map<number, number>();
+  const noteSequence: number[] = []; // Track actual note sequence
+  const noteTimings: number[] = []; // Track note timings
+  const noteDurations: number[] = []; // Track note durations
+  const chordNotes: number[][] = []; // Track simultaneous notes (chords)
   let totalNotes = 0;
   let velocitySum = 0;
   let velocityCount = 0;
+  let minNote = 127;
+  let maxNote = 0;
+  let currentTime = 0;
+  let deltaTime = 0;
   
+  // Parse MIDI more thoroughly to extract chords and timing
   for (let i = 0; i < midiData.length - 2; i++) {
+    const byte = midiData[i];
+    
+    // Track delta time for rhythm extraction
+    if (byte < 0x80) {
+      deltaTime = (deltaTime << 7) | byte;
+    } else {
+      currentTime += deltaTime;
+      deltaTime = 0;
+    }
+    
     // Look for note on events (0x90-0x9F)
-    if ((midiData[i] & 0xF0) === 0x90) {
+    if ((byte & 0xF0) === 0x90) {
       const note = midiData[i + 1];
       const velocity = midiData[i + 2];
       
       if (velocity > 0) {
         noteCounts.set(note, (noteCounts.get(note) || 0) + 1);
+        noteSequence.push(note); // Store actual note sequence
+        noteTimings.push(currentTime);
         totalNotes++;
         velocitySum += velocity;
         velocityCount++;
+        
+        // Track range
+        minNote = Math.min(minNote, note);
+        maxNote = Math.max(maxNote, note);
+        
+        // Group simultaneous notes (within 50 ticks) as chords
+        const recentNotes: number[] = [];
+        for (let j = noteSequence.length - 1; j >= Math.max(0, noteSequence.length - 10); j--) {
+          if (Math.abs(noteTimings[j] - currentTime) < 50) {
+            recentNotes.push(noteSequence[j]);
+          }
+        }
+        if (recentNotes.length >= 3) {
+          chordNotes.push([...new Set(recentNotes)].sort((a, b) => a - b));
+        }
+      }
+    }
+    
+    // Look for note off events to extract durations
+    if ((byte & 0xF0) === 0x80 || ((byte & 0xF0) === 0x90 && midiData[i + 2] === 0)) {
+      if (noteTimings.length > noteDurations.length) {
+        const duration = currentTime - noteTimings[noteDurations.length];
+        noteDurations.push(duration);
       }
     }
   }
+  
+  // Extract melodic intervals (the secret to human-like melodies!)
+  const melodicIntervals: number[] = [];
+  for (let i = 1; i < noteSequence.length && i < 100; i++) {
+    const interval = noteSequence[i] - noteSequence[i - 1];
+    // Only include if notes are not simultaneous (chord)
+    if (Math.abs(noteTimings[i] - noteTimings[i - 1]) > 50) {
+      melodicIntervals.push(interval);
+    }
+  }
+  
+  // Extract rhythmic pattern (normalize durations relative to tempo)
+  const beatDuration = 480; // Standard MIDI ticks per beat
+  const rhythmicPattern: number[] = noteDurations
+    .slice(0, 32) // First 32 notes
+    .map(dur => Math.round((dur / beatDuration) * 4) / 4); // Quantize to 16th notes
+  
+  // Extract chord progression from simultaneous notes
+  const chordProgression: string[] = [];
+  const uniqueChords = new Map<string, number[]>();
+  
+  for (const chord of chordNotes) {
+    if (chord.length >= 3) {
+      const chordKey = chord.join(',');
+      if (!uniqueChords.has(chordKey)) {
+        uniqueChords.set(chordKey, chord);
+        const chordName = analyzeChord(chord);
+        if (chordName && !chordProgression.includes(chordName)) {
+          chordProgression.push(chordName);
+        }
+      }
+    }
+  }
+  
+  // Calculate average notes per bar (for density)
+  const secondsPerBar = (60 / bpm) * 4;
+  const totalBars = Math.max(1, (noteTimings[noteTimings.length - 1] || 0) / (beatDuration * 4));
+  const avgNotesPerBar = totalNotes > 0 ? totalNotes / totalBars : 8;
+  
+  // Find common phrase lengths (4, 8, 16 notes are common)
+  const commonPhraseLength = noteSequence.length > 0 ? 
+    (noteSequence.length <= 8 ? 4 : 8) : 8;
   
   // Determine key based on note frequency
   if (noteCounts.size > 0) {
@@ -156,6 +264,14 @@ const parseMidiFeatures = (midiData: Uint8Array): MidiFeatures => {
     pattern = "Simple melodic";
   }
   
+  console.log('📊 MIDI Analysis Results:');
+  console.log(`  - Chord Progression: ${chordProgression.join(' → ')}`);
+  console.log(`  - Melody Notes: ${noteSequence.length} notes`);
+  console.log(`  - Melodic Intervals: ${melodicIntervals.slice(0, 10).join(', ')}...`);
+  console.log(`  - Rhythmic Pattern: ${rhythmicPattern.slice(0, 8).join(', ')}...`);
+  console.log(`  - Note Range: ${minNote}-${maxNote}`);
+  console.log(`  - Avg Notes/Bar: ${avgNotesPerBar.toFixed(1)}`);
+  
   return {
     bpm,
     key,
@@ -163,8 +279,67 @@ const parseMidiFeatures = (midiData: Uint8Array): MidiFeatures => {
     genre,
     instruments,
     humanization,
-    pattern
+    pattern,
+    // Return actual learned patterns
+    chordProgression: chordProgression.length > 0 ? chordProgression : undefined,
+    melodyNotes: noteSequence.length > 0 ? noteSequence : undefined,
+    melodicIntervals: melodicIntervals.length > 0 ? melodicIntervals : undefined,
+    rhythmicPattern: rhythmicPattern.length > 0 ? rhythmicPattern : undefined,
+    noteRange: minNote < 127 ? { min: minNote, max: maxNote } : undefined,
+    avgNotesPerBar,
+    commonPhraseLength
   };
+};
+
+/**
+ * Analyze a chord (array of MIDI notes) and return its name
+ */
+const analyzeChord = (notes: number[]): string | undefined => {
+  if (notes.length < 3) return undefined;
+  
+  // Normalize to root position (lowest note = 0)
+  const root = notes[0];
+  const intervals = notes.slice(1).map(n => (n - root) % 12);
+  intervals.unshift(0);
+  intervals.sort((a, b) => a - b);
+  
+  const noteNames = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const rootName = noteNames[root % 12];
+  
+  // Common chord patterns (intervals from root)
+  const chordPatterns: { [key: string]: number[] } = {
+    'Major': [0, 4, 7],
+    'Minor': [0, 3, 7],
+    'Diminished': [0, 3, 6],
+    'Augmented': [0, 4, 8],
+    'Major7': [0, 4, 7, 11],
+    'Minor7': [0, 3, 7, 10],
+    'Dominant7': [0, 4, 7, 10],
+    'Minor7b5': [0, 3, 6, 10],
+    'Major9': [0, 4, 7, 11, 14],
+    'Minor9': [0, 3, 7, 10, 14],
+    'Sus2': [0, 2, 7],
+    'Sus4': [0, 5, 7],
+    '6': [0, 4, 7, 9],
+    'Minor6': [0, 3, 7, 9]
+  };
+  
+  // Match intervals to chord patterns
+  for (const [chordType, pattern] of Object.entries(chordPatterns)) {
+    if (pattern.length === intervals.length && 
+        pattern.every((interval, i) => Math.abs(interval - intervals[i]) <= 1)) {
+      return `${rootName}${chordType === 'Major' ? '' : chordType}`;
+    }
+  }
+  
+  // Default to Major or Minor based on third
+  if (intervals.includes(4) || intervals.includes(5)) {
+    return `${rootName}`;
+  } else if (intervals.includes(3)) {
+    return `${rootName}m`;
+  }
+  
+  return `${rootName}`;
 };
 
 const determineKey = (noteClasses: number[]): string => {

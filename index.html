@@ -3,7 +3,93 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'unsafe-inline'; style-src 'self' 'unsafe-inline'; connect-src 'self' http://localhost:* http://127.0.0.1:* http://192.168.1.68:* https://*.googleapis.com https://*.google.com https://cdn.jsdelivr.net ws://localhost:*; worker-src 'self' blob:; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' blob:;" />
     <title>AI Music Studio</title>
+    <style>
+      /* Custom range slider styling */
+      input[type="range"].slider {
+        -webkit-appearance: none;
+        appearance: none;
+        background: transparent;
+      }
+      
+      input[type="range"].slider::-webkit-slider-track {
+        background: linear-gradient(to right, #4CAF50 0%, #FFC107 50%, #FF5722 100%);
+        height: 8px;
+        border-radius: 4px;
+      }
+      
+      input[type="range"].slider::-moz-range-track {
+        background: linear-gradient(to right, #4CAF50 0%, #FFC107 50%, #FF5722 100%);
+        height: 8px;
+        border-radius: 4px;
+      }
+      
+      input[type="range"].slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        appearance: none;
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #ffffff;
+        border: 3px solid #6366f1;
+        cursor: pointer;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        transition: all 0.2s ease;
+      }
+      
+      input[type="range"].slider::-moz-range-thumb {
+        width: 20px;
+        height: 20px;
+        border-radius: 50%;
+        background: #ffffff;
+        border: 3px solid #6366f1;
+        cursor: pointer;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+        transition: all 0.2s ease;
+      }
+      
+      input[type="range"].slider::-webkit-slider-thumb:hover {
+        transform: scale(1.2);
+        border-color: #4f46e5;
+      }
+      
+      input[type="range"].slider::-moz-range-thumb:hover {
+        transform: scale(1.2);
+        border-color: #4f46e5;
+      }
+      
+      input[type="range"].slider:focus {
+        outline: none;
+      }
+      
+      input[type="range"].slider:focus::-webkit-slider-thumb {
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3);
+      }
+      
+      input[type="range"].slider:focus::-moz-range-thumb {
+        box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.3);
+      }
+    </style>
+    <script>
+      // Polyfill for process object to prevent Vite injection errors
+      // This must come before any other scripts
+      if (typeof window.process === 'undefined') {
+        window.process = {
+          env: { NODE_ENV: 'development' }
+        };
+        // Make it non-configurable to prevent Vite from trying to overwrite it
+        try {
+          Object.defineProperty(window, 'process', {
+            value: window.process,
+            writable: false,
+            configurable: false
+          });
+        } catch (e) {
+          // Already defined, which is fine
+        }
+      }
+    </script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
     <script>
       // Ensure Chart.js is loaded before React components

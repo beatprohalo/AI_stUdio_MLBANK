@@ -1,9 +1,9 @@
 import React from 'react';
 import ReactDOM from 'react-dom/client';
-import App from './App';
+import Root from './Root';
 import './src/index.css';
 
-console.log('Starting AI Music Studio...');
+console.log('Starting AI Music Studio with all enhancements...');
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {
@@ -19,10 +19,10 @@ try {
   
   root.render(
     <React.StrictMode>
-      <App />
+      <Root />
     </React.StrictMode>
   );
-  console.log('App rendered successfully');
+  console.log('App rendered successfully with all enhancements');
 } catch (error) {
   console.error('Error rendering app:', error);
 }

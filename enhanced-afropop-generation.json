@@ -1,0 +1,207 @@
+{
+  "description": "An evolved cosmic Afropop fusion piece in E minor with rich melodic patterns, dynamic arpeggios, and layered polyrhythmic percussion. Features call-and-response melodic phrases, expansive chord voicings, and intricate rhythmic interplay between African percussion and electronic elements.",
+  "bpm": 113,
+  "tracks": [
+    {
+      "trackName": "Ambient Pad (Spacey Foundation)",
+      "notes": [
+        { "note": 64, "velocity": 42, "time": 0, "duration": 7.965 },
+        { "note": 67, "velocity": 38, "time": 0.015, "duration": 7.95 },
+        { "note": 71, "velocity": 35, "time": 0.03, "duration": 7.935 },
+        { "note": 76, "velocity": 40, "time": 4.0, "duration": 3.965 }
+      ]
+    },
+    {
+      "trackName": "Lead Arpeggio (Call)",
+      "notes": [
+        { "note": 64, "velocity": 72, "time": 0.01, "duration": 0.22 },
+        { "note": 67, "velocity": 68, "time": 0.265, "duration": 0.21 },
+        { "note": 71, "velocity": 75, "time": 0.51, "duration": 0.24 },
+        { "note": 74, "velocity": 70, "time": 0.775, "duration": 0.23 },
+        { "note": 76, "velocity": 78, "time": 1.035, "duration": 0.25 },
+        { "note": 79, "velocity": 73, "time": 1.31, "duration": 0.22 },
+        { "note": 76, "velocity": 65, "time": 1.56, "duration": 0.21 },
+        { "note": 71, "velocity": 68, "time": 1.8, "duration": 0.46 }
+      ]
+    },
+    {
+      "trackName": "Response Melody",
+      "notes": [
+        { "note": 67, "velocity": 64, "time": 2.27, "duration": 0.23 },
+        { "note": 69, "velocity": 68, "time": 2.53, "duration": 0.21 },
+        { "note": 71, "velocity": 72, "time": 2.775, "duration": 0.24 },
+        { "note": 74, "velocity": 70, "time": 3.045, "duration": 0.47 },
+        { "note": 72, "velocity": 66, "time": 3.545, "duration": 0.23 },
+        { "note": 69, "velocity": 63, "time": 3.805, "duration": 0.43 }
+      ]
+    },
+    {
+      "trackName": "Counter Arpeggio (Harmony)",
+      "notes": [
+        { "note": 52, "velocity": 58, "time": 0.12, "duration": 0.19 },
+        { "note": 55, "velocity": 55, "time": 0.355, "duration": 0.18 },
+        { "note": 59, "velocity": 60, "time": 0.575, "duration": 0.20 },
+        { "note": 62, "velocity": 57, "time": 0.815, "duration": 0.19 },
+        { "note": 55, "velocity": 54, "time": 1.045, "duration": 0.18 },
+        { "note": 59, "velocity": 59, "time": 1.265, "duration": 0.20 },
+        { "note": 62, "velocity": 56, "time": 1.505, "duration": 0.19 },
+        { "note": 64, "velocity": 61, "time": 1.735, "duration": 0.21 }
+      ]
+    },
+    {
+      "trackName": "Bass (Melodic & Rhythmic)",
+      "notes": [
+        { "note": 40, "velocity": 85, "time": 0.005, "duration": 0.48 },
+        { "note": 40, "velocity": 78, "time": 0.53, "duration": 0.46 },
+        { "note": 43, "velocity": 82, "time": 1.02, "duration": 0.47 },
+        { "note": 45, "velocity": 80, "time": 1.52, "duration": 0.48 },
+        { "note": 40, "velocity": 83, "time": 2.03, "duration": 0.46 },
+        { "note": 38, "velocity": 79, "time": 2.52, "duration": 0.48 },
+        { "note": 40, "velocity": 81, "time": 3.03, "duration": 0.47 },
+        { "note": 43, "velocity": 77, "time": 3.53, "duration": 0.46 }
+      ]
+    },
+    {
+      "trackName": "Kick & Snare",
+      "notes": [
+        { "note": 36, "velocity": 95, "time": 0.008, "duration": 0.15 },
+        { "note": 38, "velocity": 88, "time": 0.53, "duration": 0.12 },
+        { "note": 36, "velocity": 93, "time": 1.015, "duration": 0.15 },
+        { "note": 38, "velocity": 86, "time": 1.535, "duration": 0.12 },
+        { "note": 36, "velocity": 94, "time": 2.02, "duration": 0.15 },
+        { "note": 38, "velocity": 87, "time": 2.54, "duration": 0.12 },
+        { "note": 36, "velocity": 92, "time": 3.025, "duration": 0.15 },
+        { "note": 38, "velocity": 89, "time": 3.545, "duration": 0.12 }
+      ]
+    },
+    {
+      "trackName": "African Percussion (Polyrhythm)",
+      "notes": [
+        { "note": 52, "velocity": 70, "time": 0.015, "duration": 0.13 },
+        { "note": 54, "velocity": 65, "time": 0.175, "duration": 0.12 },
+        { "note": 52, "velocity": 72, "time": 0.335, "duration": 0.14 },
+        { "note": 54, "velocity": 68, "time": 0.51, "duration": 0.11 },
+        { "note": 56, "velocity": 74, "time": 0.66, "duration": 0.13 },
+        { "note": 52, "velocity": 69, "time": 0.825, "duration": 0.12 },
+        { "note": 54, "velocity": 71, "time": 0.98, "duration": 0.14 },
+        { "note": 52, "velocity": 67, "time": 1.155, "duration": 0.11 },
+        { "note": 56, "velocity": 73, "time": 1.3, "duration": 0.13 },
+        { "note": 54, "velocity": 70, "time": 1.465, "duration": 0.12 },
+        { "note": 52, "velocity": 68, "time": 1.62, "duration": 0.14 },
+        { "note": 54, "velocity": 72, "time": 1.795, "duration": 0.11 }
+      ]
+    },
+    {
+      "trackName": "Shakers & Hi-hats",
+      "notes": [
+        { "note": 42, "velocity": 48, "time": 0.005, "duration": 0.11 },
+        { "note": 42, "velocity": 52, "time": 0.135, "duration": 0.10 },
+        { "note": 42, "velocity": 45, "time": 0.26, "duration": 0.11 },
+        { "note": 42, "velocity": 50, "time": 0.39, "duration": 0.10 },
+        { "note": 42, "velocity": 47, "time": 0.515, "duration": 0.11 },
+        { "note": 42, "velocity": 53, "time": 0.645, "duration": 0.10 },
+        { "note": 42, "velocity": 49, "time": 0.77, "duration": 0.11 },
+        { "note": 42, "velocity": 51, "time": 0.9, "duration": 0.10 },
+        { "note": 42, "velocity": 46, "time": 1.025, "duration": 0.11 },
+        { "note": 42, "velocity": 54, "time": 1.155, "duration": 0.10 },
+        { "note": 42, "velocity": 48, "time": 1.28, "duration": 0.11 },
+        { "note": 42, "velocity": 50, "time": 1.41, "duration": 0.10 }
+      ]
+    },
+    {
+      "trackName": "Log Drums (Accent)",
+      "notes": [
+        { "note": 48, "velocity": 76, "time": 0.265, "duration": 0.22 },
+        { "note": 50, "velocity": 72, "time": 0.775, "duration": 0.20 },
+        { "note": 48, "velocity": 78, "time": 1.31, "duration": 0.23 },
+        { "note": 47, "velocity": 74, "time": 1.8, "duration": 0.21 },
+        { "note": 50, "velocity": 77, "time": 2.53, "duration": 0.22 },
+        { "note": 48, "velocity": 73, "time": 3.045, "duration": 0.20 },
+        { "note": 47, "velocity": 75, "time": 3.545, "duration": 0.23 }
+      ]
+    },
+    {
+      "trackName": "Chord Stabs (Texture)",
+      "notes": [
+        { "note": 64, "velocity": 65, "time": 2.01, "duration": 0.24 },
+        { "note": 67, "velocity": 62, "time": 2.01, "duration": 0.24 },
+        { "note": 71, "velocity": 68, "time": 2.01, "duration": 0.24 },
+        { "note": 60, "velocity": 64, "time": 4.02, "duration": 0.46 },
+        { "note": 64, "velocity": 66, "time": 4.02, "duration": 0.46 },
+        { "note": 67, "velocity": 63, "time": 4.02, "duration": 0.46 },
+        { "note": 72, "velocity": 67, "time": 4.02, "duration": 0.46 }
+      ]
+    }
+  ],
+  "analysisResult": null,
+  "preferences": {
+    "style": {
+      "electronic": 0.3,
+      "afropop": 0.3,
+      "fusion": 0.2
+    },
+    "mood": {
+      "mystical": 0.25,
+      "spacey": 0.25,
+      "energetic": 0.2
+    },
+    "key": {
+      "e minor": 0.3
+    },
+    "instrument": {
+      "synth": 0.25,
+      "drums": 0.2,
+      "pads": 0.2,
+      "percussion": 0.25,
+      "bass": 0.15
+    },
+    "humanization": {
+      "groove": 0.25,
+      "timing_variation": 0.15
+    },
+    "pattern": {
+      "melodic": 0.3,
+      "chord": 0.15,
+      "progression": 0.2,
+      "arpeggiated": 0.25,
+      "call_response": 0.3,
+      "polyrhythmic": 0.25
+    },
+    "harmonic_complexity": {
+      "extended_chords": 0.25,
+      "voice_leading": 0.2
+    },
+    "melodic_development": {
+      "variation": 0.3,
+      "counterpoint": 0.2,
+      "layering": 0.25
+    },
+    "dynamic_expression": {
+      "velocity_range": 0.25,
+      "articulation": 0.2
+    },
+    "voice_leading": {
+      "smooth": 0.2,
+      "independent": 0.15
+    },
+    "melodic_intervals": [2, 3, 4, 2, 3, 2, 5],
+    "rhythmic_pattern": [0.22, 0.21, 0.24, 0.23, 0.25, 0.22, 0.21, 0.46],
+    "note_density": 12.5
+  },
+  "metadata": {
+    "timestamp": "2025-11-21T05:52:00.000Z",
+    "prompt": "Enhanced cosmic Afropop fusion with dynamic melodic patterns, call-and-response phrases, polyrhythmic African percussion, and rich harmonic layers",
+    "learningEnabled": true,
+    "version": "2.0",
+    "enhancements": [
+      "Call-and-response melodic structure",
+      "Polyrhythmic percussion layers",
+      "Melodic bass line",
+      "Counter-melodies and harmonies",
+      "Dynamic chord voicings",
+      "Textural variation",
+      "Increased note density",
+      "Humanized timing and velocity"
+    ]
+  }
+}

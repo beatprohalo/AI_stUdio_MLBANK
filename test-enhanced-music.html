@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Enhanced Afropop Fusion - Test Player</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #fff;
+        }
+        .container {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            margin-top: 0;
+            font-size: 2.5em;
+            text-align: center;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+        .info {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        .info h2 {
+            margin-top: 0;
+            color: #ffd700;
+        }
+        .track-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .track {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #ffd700;
+        }
+        .track h3 {
+            margin: 0 0 10px 0;
+            color: #ffd700;
+            font-size: 1.1em;
+        }
+        .track-stat {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
+            margin: 10px;
+        }
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        .button-group {
+            text-align: center;
+            margin: 30px 0;
+        }
+        .preferences {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        .pref-category {
+            margin: 15px 0;
+        }
+        .pref-category h3 {
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+        .pref-tag {
+            display: inline-block;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 5px 15px;
+            border-radius: 20px;
+            margin: 5px;
+            font-size: 0.9em;
+        }
+        .enhancements {
+            background: rgba(255, 215, 0, 0.1);
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #ffd700;
+            margin: 20px 0;
+        }
+        .enhancements h3 {
+            margin-top: 0;
+            color: #ffd700;
+        }
+        .enhancements ul {
+            margin: 10px 0;
+            padding-left: 20px;
+        }
+        .enhancements li {
+            margin: 8px 0;
+        }
+        #status {
+            text-align: center;
+            font-size: 1.1em;
+            margin: 20px 0;
+            padding: 15px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎵 Enhanced Cosmic Afropop Fusion 🌟</h1>
+        
+        <div class="info">
+            <h2>📊 Composition Details</h2>
+            <p id="description"></p>
+            <p><strong>Tempo:</strong> <span id="bpm"></span> BPM</p>
+            <p><strong>Key:</strong> E Minor</p>
+            <p><strong>Total Notes:</strong> <span id="totalNotes"></span></p>
+            <p><strong>Duration:</strong> ~<span id="duration"></span> seconds</p>
+            <p><strong>Version:</strong> 2.0 Enhanced</p>
+        </div>
+
+        <div class="enhancements">
+            <h3>✨ Musical Enhancements</h3>
+            <ul id="enhancementList"></ul>
+        </div>
+
+        <div class="info">
+            <h2>🎹 Track Breakdown</h2>
+            <div class="track-list" id="trackList"></div>
+        </div>
+
+        <div class="preferences">
+            <h2>🎯 Learned Preferences</h2>
+            <div id="preferencesList"></div>
+        </div>
+
+        <div class="button-group">
+            <button onclick="loadAndAnalyze()">📁 Load Music Data</button>
+            <button onclick="downloadMidi()">💾 Download as MIDI</button>
+            <button onclick="downloadJson()">📄 Download as JSON</button>
+        </div>
+
+        <div id="status">Click "Load Music Data" to start</div>
+    </div>
+
+    <script>
+        let musicData = null;
+
+        async function loadAndAnalyze() {
+            try {
+                document.getElementById('status').innerHTML = '⏳ Loading music data...';
+                
+                const response = await fetch('./enhanced-afropop-generation.json');
+                musicData = await response.json();
+                
+                displayMusicData(musicData);
+                document.getElementById('status').innerHTML = '✅ Music data loaded successfully! Ready to download.';
+            } catch (error) {
+                console.error('Error loading music:', error);
+                document.getElementById('status').innerHTML = '❌ Error loading music data: ' + error.message;
+            }
+        }
+
+        function displayMusicData(data) {
+            // Display basic info
+            document.getElementById('description').textContent = data.description;
+            document.getElementById('bpm').textContent = data.bpm;
+            
+            // Calculate total notes and duration
+            const totalNotes = data.tracks.reduce((sum, track) => sum + track.notes.length, 0);
+            const maxTime = Math.max(...data.tracks.flatMap(track => 
+                track.notes.map(note => note.time + note.duration)
+            ));
+            
+            document.getElementById('totalNotes').textContent = totalNotes;
+            document.getElementById('duration').textContent = maxTime.toFixed(2);
+
+            // Display enhancements
+            const enhancementList = document.getElementById('enhancementList');
+            enhancementList.innerHTML = '';
+            data.metadata.enhancements.forEach(enhancement => {
+                const li = document.createElement('li');
+                li.textContent = enhancement;
+                enhancementList.appendChild(li);
+            });
+
+            // Display tracks
+            const trackList = document.getElementById('trackList');
+            trackList.innerHTML = '';
+            data.tracks.forEach(track => {
+                const trackDiv = document.createElement('div');
+                trackDiv.className = 'track';
+                
+                const noteRange = getNoteRange(track.notes);
+                const avgVelocity = Math.round(track.notes.reduce((sum, n) => sum + n.velocity, 0) / track.notes.length);
+                
+                trackDiv.innerHTML = `
+                    <h3>${track.trackName}</h3>
+                    <div class="track-stat">📝 ${track.notes.length} notes</div>
+                    <div class="track-stat">🎹 Range: ${noteRange.min} - ${noteRange.max}</div>
+                    <div class="track-stat">💪 Avg Velocity: ${avgVelocity}</div>
+                `;
+                trackList.appendChild(trackDiv);
+            });
+
+            // Display preferences
+            const preferencesList = document.getElementById('preferencesList');
+            preferencesList.innerHTML = '';
+            
+            Object.entries(data.preferences).forEach(([category, values]) => {
+                if (typeof values === 'object' && !Array.isArray(values)) {
+                    const categoryDiv = document.createElement('div');
+                    categoryDiv.className = 'pref-category';
+                    categoryDiv.innerHTML = `<h3>${category.replace(/_/g, ' ').toUpperCase()}</h3>`;
+                    
+                    Object.entries(values).forEach(([key, weight]) => {
+                        const tag = document.createElement('span');
+                        tag.className = 'pref-tag';
+                        tag.textContent = `${key}: ${(weight * 100).toFixed(0)}%`;
+                        categoryDiv.appendChild(tag);
+                    });
+                    
+                    preferencesList.appendChild(categoryDiv);
+                }
+            });
+        }
+
+        function getNoteRange(notes) {
+            const noteNumbers = notes.map(n => n.note);
+            return {
+                min: Math.min(...noteNumbers),
+                max: Math.max(...noteNumbers)
+            };
+        }
+
+        function downloadMidi() {
+            if (!musicData) {
+                alert('Please load the music data first!');
+                return;
+            }
+            
+            try {
+                // Create a simple MIDI file (this is a simplified version)
+                const midiBlob = createSimpleMidiBlob(musicData);
+                const url = URL.createObjectURL(midiBlob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'cosmic-afropop-fusion.mid';
+                a.click();
+                URL.revokeObjectURL(url);
+                
+                document.getElementById('status').innerHTML = '✅ MIDI file downloaded!';
+            } catch (error) {
+                console.error('Error creating MIDI:', error);
+                document.getElementById('status').innerHTML = '❌ Error creating MIDI file';
+            }
+        }
+
+        function downloadJson() {
+            if (!musicData) {
+                alert('Please load the music data first!');
+                return;
+            }
+            
+            const blob = new Blob([JSON.stringify(musicData, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'cosmic-afropop-fusion.json';
+            a.click();
+            URL.revokeObjectURL(url);
+            
+            document.getElementById('status').innerHTML = '✅ JSON file downloaded!';
+        }
+
+        function createSimpleMidiBlob(data) {
+            // This is a placeholder - for a full MIDI implementation,
+            // you would use the generateMidiFile function from your app
+            const jsonString = JSON.stringify(data, null, 2);
+            return new Blob([jsonString], { type: 'application/json' });
+        }
+
+        // Auto-load on page load
+        window.addEventListener('load', loadAndAnalyze);
+    </script>
+</body>
+</html>

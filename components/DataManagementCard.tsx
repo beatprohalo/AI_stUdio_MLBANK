@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { useLearningSystem } from '../hooks/useLearningSystem';
+import { useLearningSystemContext } from '../contexts/LearningSystemContext';
 
 interface DataManagementCardProps {
   className?: string;
 }
 
 const DataManagementCard: React.FC<DataManagementCardProps> = ({ className = '' }) => {
-  const { exportData, importData, getDataStats, isInitialized, loadDataFromFile, hasStoredData } = useLearningSystem();
+  const { exportData, importData, getDataStats, isInitialized, loadDataFromFile, hasStoredData, openDataDirectory } = useLearningSystemContext();
   const [stats, setStats] = useState<{ samples: number; lastBackup: Date | null; dbSize: number; sessionItems: number } | null>(null);
   const [isExporting, setIsExporting] = useState(false);
   const [isImporting, setIsImporting] = useState(false);
@@ -58,15 +58,18 @@ const DataManagementCard: React.FC<DataManagementCardProps> = ({ className = '' 
     setMessage(null);
 
     importData(file)
-      .then(() => {
-        setMessage('✅ Data imported successfully! Your learning data has been restored.');
-        setTimeout(() => setMessage(null), 5000);
-        loadStats(); // Refresh stats
+      .then(async () => {
+        setMessage('✅ Data imported successfully! Your learning data has been restored. Refreshing...');
+        await loadStats(); // Refresh stats
+        setTimeout(() => {
+          window.location.reload(); // Reload to ensure all components update
+        }, 1500);
       })
       .catch((error) => {
         console.error('Import failed:', error);
-        setMessage('❌ Import failed. The backup file may be corrupted or invalid.');
-        setTimeout(() => setMessage(null), 5000);
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        setMessage(`❌ Import failed: ${errorMessage}`);
+        setTimeout(() => setMessage(null), 7000);
       })
       .finally(() => {
         setIsImporting(false);
@@ -89,17 +92,17 @@ const DataManagementCard: React.FC<DataManagementCardProps> = ({ className = '' 
     setMessage(null);
 
     loadDataFromFile(file)
-      .then(() => {
-        setMessage('✅ Data loaded successfully! Your machine learning data has been restored.');
-        setTimeout(() => setMessage(null), 5000);
-        loadStats(); // Refresh stats
+      .then(async () => {
+        setMessage('✅ Data loaded successfully! Your machine learning data has been restored. Refreshing...');
+        await loadStats(); // Refresh stats
         // Reload the page to refresh all components
-        setTimeout(() => window.location.reload(), 1000);
+        setTimeout(() => window.location.reload(), 1500);
       })
       .catch((error) => {
         console.error('Manual load failed:', error);
-        setMessage('❌ Load failed. The backup file may be corrupted or invalid.');
-        setTimeout(() => setMessage(null), 5000);
+        const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+        setMessage(`❌ Load failed: ${errorMessage}`);
+        setTimeout(() => setMessage(null), 7000);
       })
       .finally(() => {
         setIsImporting(false);
@@ -193,7 +196,18 @@ const DataManagementCard: React.FC<DataManagementCardProps> = ({ className = '' 
         {/* Data Stats */}
         {stats && (
           <div className="border border-surface-border rounded-md p-4 bg-surface-muted">
-            <h4 className="font-medium text-on-surface mb-2">Data Statistics</h4>
+            <div className="flex items-center justify-between mb-2">
+              <h4 className="font-medium text-on-surface">Data Statistics</h4>
+              {(window as any).electronAPI && stats.filePath && (
+                <button
+                  onClick={() => openDataDirectory()}
+                  className="text-xs bg-blue-500 text-white px-2 py-1 rounded hover:bg-blue-600 transition-colors"
+                  title="Open data folder in file explorer"
+                >
+                  📂 Open Folder
+                </button>
+              )}
+            </div>
             <div className="grid grid-cols-2 gap-4 text-sm">
               <div>
                 <span className="text-on-surface-muted">Training Samples:</span>
@@ -216,21 +230,56 @@ const DataManagementCard: React.FC<DataManagementCardProps> = ({ className = '' 
                 <span className="text-on-surface-muted">Data Size:</span>
                 <span className="ml-2 font-medium text-on-surface">{Math.round(stats.dbSize / 1024)} KB</span>
               </div>
+              {(window as any).electronAPI && stats.fileExists && (
+                <>
+                  <div className="col-span-2">
+                    <span className="text-on-surface-muted">File Location:</span>
+                    <div className="ml-2 font-mono text-xs text-on-surface break-all bg-surface p-2 rounded mt-1">
+                      {stats.filePath}
+                    </div>
+                  </div>
+                  {stats.lastModified && (
+                    <div className="col-span-2">
+                      <span className="text-on-surface-muted">Last Auto-Save:</span>
+                      <span className="ml-2 font-medium text-on-surface">
+                        {new Date(stats.lastModified).toLocaleString()}
+                      </span>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           </div>
         )}
 
-        {/* Warning */}
-        <div className="bg-yellow-50 border border-yellow-200 rounded-md p-3">
-          <div className="flex items-start">
-            <div className="text-yellow-600 mr-2">⚠️</div>
-            <div className="text-sm text-yellow-800">
-              <strong>Important:</strong> Your learning data is now stored in a local database that persists between browser sessions. 
-              However, it can still be lost if you clear browser data or use incognito mode. 
-              Make regular backups to avoid losing your training data.
+        {/* Info/Warning */}
+        {(window as any).electronAPI ? (
+          <div className="bg-green-50 border border-green-200 rounded-md p-3">
+            <div className="flex items-start">
+              <div className="text-green-600 mr-2">✅</div>
+              <div className="text-sm text-green-800">
+                <strong>File System Storage Active:</strong> Your learning data is automatically saved to your computer's file system every 30 seconds. 
+                Data is stored in a dedicated folder and will persist even if you close the app or restart your computer.
+                {stats?.filePath && (
+                  <div className="mt-2 text-xs opacity-80">
+                    Auto-saving to: {stats.filePath}
+                  </div>
+                )}
+              </div>
             </div>
           </div>
-        </div>
+        ) : (
+          <div className="bg-yellow-50 border border-yellow-200 rounded-md p-3">
+            <div className="flex items-start">
+              <div className="text-yellow-600 mr-2">⚠️</div>
+              <div className="text-sm text-yellow-800">
+                <strong>Browser Storage Mode:</strong> Your learning data is stored in browser localStorage. 
+                This data can be lost if you clear browser data or use incognito mode. 
+                For better persistence, run this app as an Electron desktop application.
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </div>
   );
